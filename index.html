@@ -356,6 +356,61 @@ main{position:relative; flex:1 1 auto; min-height:0;}
 .size-btn.active i{background:#fff;}
 .size-row .lbl{font-size:16px; font-weight:800; color:var(--muted);}
 
+/* ===================== Home: extra subjects ===================== */
+.subject-grid.many{grid-auto-rows:minmax(250px,1fr); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+@media (orientation:portrait){
+  .subject-grid.many{grid-template-columns:1fr 1fr; grid-auto-rows:minmax(230px,1fr);}
+  .subject-grid.many .subject-card{flex-direction:column; justify-content:center; text-align:center; padding:16px;}
+  .subject-grid.many .s-text{align-items:center;}
+}
+
+/* ===================== Imported subject player ===================== */
+#scr-pack{--accent:#3fa7d6;}
+.quiz-card{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; gap:12px; min-height:0;}
+.quiz-top{display:flex; align-items:center; justify-content:center; gap:14px;}
+.quiz-q{font-size:clamp(28px,4vw,44px); font-weight:800; text-align:center; cursor:pointer;}
+.quiz-emoji{font-size:clamp(90px,12vw,140px);}
+.quiz-choices{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; width:100%; max-width:900px;}
+.quiz-choices .choice{min-height:110px; background:#fff; color:var(--ink); border:5px solid var(--accent); box-shadow:0 8px 0 rgba(58,46,92,.15);}
+.quiz-choices .text-choice{font-size:clamp(26px,3.6vw,42px); padding:10px;}
+.quiz-choices .emoji-choice{font-size:clamp(60px,8vw,90px);}
+.pack-word{font-size:clamp(60px,9vw,110px); color:var(--accent);}
+
+/* ===================== Parent dashboard ===================== */
+.parent-body{flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; display:flex; flex-direction:column; gap:14px; padding:2px 2px 24px; width:100%; max-width:980px; margin:0 auto; -webkit-user-select:text; user-select:text;}
+.parent-body .card{flex:0 0 auto;}
+.parent-body h3{margin:0 0 10px; font-size:24px;}
+.kpi-row{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+@media (max-width:700px){ .kpi-row{grid-template-columns:1fr 1fr;} }
+.kpi{background:#f6f2ff; border-radius:18px; padding:12px 8px; text-align:center; font-size:15px; color:var(--muted);}
+.kpi b{display:block; font-size:30px; color:var(--ink);}
+.bars{display:flex; align-items:flex-end; gap:6px; height:170px; padding-top:22px;}
+.bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:4px; min-width:0;}
+.bar{width:100%; max-width:34px; background:linear-gradient(180deg,#ffd86b,#ffb703); border-radius:8px 8px 3px 3px; position:relative;}
+.bar span{position:absolute; top:-20px; left:-6px; right:-6px; text-align:center; font-size:13px; font-weight:800;}
+.bar-lbl{font-size:11px; color:var(--muted); white-space:nowrap;}
+.tbl{width:100%; border-collapse:collapse; font-size:18px;}
+.tbl th,.tbl td{padding:8px 6px; text-align:center; border-bottom:1px solid #eee;}
+.tbl th:first-child,.tbl td:first-child{text-align:left;}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+.chip-s{background:#e7fbef; border-radius:999px; padding:4px 12px; font-size:17px;}
+.grp-title{font-weight:800; margin:10px 0 6px;}
+.recent > div{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:7px 0; border-bottom:1px dashed #eee; font-size:16px;}
+.recent small{color:var(--muted); white-space:nowrap;}
+.p-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:8px 0;}
+.p-note{font-size:16px; color:var(--muted); margin:4px 0;}
+.p-input{flex:1; min-width:180px; font-size:18px; padding:12px 14px; border-radius:14px; border:2px solid #e4def5; font-family:inherit; color:var(--ink); background:#fff; -webkit-user-select:text; user-select:text;}
+textarea.p-input{width:100%; min-height:110px; resize:vertical;}
+.share-url{min-height:70px; font-size:13px; word-break:break-all;}
+.pack-item{display:flex; align-items:center; gap:12px; padding:10px 12px; background:#f8f5ff; border-radius:16px; margin-bottom:8px;}
+.pack-item .pi-t{flex:1; min-width:0;}
+.pack-item small{display:block; color:var(--muted); font-size:14px;}
+.msg{padding:10px 14px; border-radius:14px; background:#fff7e6; font-size:17px; line-height:1.4;}
+.msg.ok{background:#e7fbef;} .msg.err{background:#ffe3e8;}
+.vh{position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none;}
+label.pill-btn{display:inline-flex; align-items:center; cursor:pointer;}
+input,textarea{-webkit-user-select:text; user-select:text;}
+
 /* ===================== Overlays ===================== */
 #confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:40;}
 #bubble{
@@ -409,8 +464,8 @@ main{position:relative; flex:1 1 auto; min-height:0;}
   <main>
     <!-- ===================== Home ===================== -->
     <section id="scr-home" class="screen active">
-      <div class="hello">สวัสดีจ้า! วันนี้อยากเรียนอะไรดี? 🌈</div>
-      <div class="subject-grid">
+      <div class="hello"><span id="helloText">สวัสดีจ้า! วันนี้อยากเรียนอะไรดี?</span> 🌈</div>
+      <div class="subject-grid scroll-y" id="subjectGrid">
         <button class="subject-card math" data-go="math">
           <div class="s-emoji">🔢</div>
           <div class="s-text"><div class="s-name">คณิตศาสตร์</div><div class="s-desc">นับเลข บวก ลบ</div><div class="s-prog" id="progMath">⭐ 0</div></div>
@@ -576,6 +631,16 @@ main{position:relative; flex:1 1 auto; min-height:0;}
         </div>
       </div>
     </section>
+    <!-- ===================== Imported subject (lesson pack) ===================== -->
+    <section id="scr-pack" class="screen">
+      <div class="tabs" id="packTabs"></div>
+      <div class="tab-panel" id="packPanel"></div>
+    </section>
+
+    <!-- ===================== Parent dashboard ===================== -->
+    <section id="scr-parent" class="screen">
+      <div class="parent-body" id="parentBody"></div>
+    </section>
   </main>
 </div>
 
@@ -617,8 +682,10 @@ const Store = {
     return {
       stars: 0,
       done: { math: 0, thaiSpell: 0, thaiRead: 0, engColor: 0, engSpeak: 0 },
+      wrong: {},
       mastered: {},
-      settings: { mathLevel: 1, mathOp: 'add', mathMode: 'choice', sound: true, rate: 1 }
+      log: { days: {}, recent: [] },
+      settings: { mathLevel: 1, mathOp: 'add', mathMode: 'choice', sound: true, rate: 1, childName: '' }
     };
   },
   load() {
@@ -629,7 +696,12 @@ const Store = {
         d.stars = Number(s.stars) || 0;
         Object.assign(d.done, s.done || {});
         Object.assign(d.mastered, s.mastered || {});
+        Object.assign(d.wrong, s.wrong || {});
         Object.assign(d.settings, s.settings || {});
+        if (s.log && typeof s.log === 'object') {
+          d.log.days = s.log.days && typeof s.log.days === 'object' ? s.log.days : {};
+          d.log.recent = Array.isArray(s.log.recent) ? s.log.recent : [];
+        }
       }
     } catch (e) { console.warn('Could not read progress', e); }
     this.data = d;
@@ -639,7 +711,23 @@ const Store = {
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); }
     catch (e) { console.warn('Could not save progress', e); }
   },
-  reset() { this.data = this.defaults(); this.save(); }
+  reset() { this.data = this.defaults(); this.save(); },
+  dayKey(t = new Date()) {
+    const z = n => String(n).padStart(2, '0');
+    return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`;
+  },
+  /* Activity log used by the parent dashboard (daily totals + recent events). */
+  logEvent(kind, detail, ok) {
+    const d = this.data, k = this.dayKey();
+    const day = d.log.days[k] || (d.log.days[k] = { stars: 0, right: 0, wrong: 0 });
+    if (ok) { day.right++; day.stars++; }
+    else { day.wrong++; d.wrong[kind] = (d.wrong[kind] || 0) + 1; }
+    d.log.recent.unshift({ t: Date.now(), k: kind, d: String(detail || '').slice(0, 48), ok: ok ? 1 : 0 });
+    if (d.log.recent.length > 80) d.log.recent.length = 80;
+    const keys = Object.keys(d.log.days).sort();
+    while (keys.length > 120) delete d.log.days[keys.shift()];
+    this.save();
+  }
 };
 
 /* =====================================================================
@@ -983,6 +1071,7 @@ function updateStars(bump) {
   $('#progMath').textContent = `⭐ ทำได้ ${d.done.math || 0} ข้อ`;
   $('#progThai').textContent = `⭐ ทำได้ ${(d.done.thaiSpell || 0) + (d.done.thaiRead || 0)} ครั้ง`;
   $('#progEng').textContent = `⭐ ทำได้ ${(d.done.engColor || 0) + (d.done.engSpeak || 0)} ครั้ง`;
+  $$('.pack-card').forEach(c => { const p = c.querySelector('.s-prog'); if (p) p.textContent = `⭐ ทำได้ ${d.done['pack:' + c.dataset.sid] || 0} ครั้ง`; });
   if (bump) {
     const el = $('#starCount');
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
@@ -990,12 +1079,12 @@ function updateStars(bump) {
 }
 
 /* Award one star, record progress and celebrate. */
-function awardStar(kind, masterKey) {
+function awardStar(kind, masterKey, detail) {
   const d = Store.data;
   d.stars++;
   d.done[kind] = (d.done[kind] || 0) + 1;
   if (masterKey) d.mastered[masterKey] = 1;
-  Store.save();
+  Store.logEvent(kind, detail, true); // also saves
   Sfx.correct();
   Confetti.burst(90);
   flyStar();
@@ -1542,19 +1631,21 @@ const MathGame = {
   },
   check(val, el, fromPad) {
     if (this.locked) return;
-    const { a, b, ans } = this.q;
+    const { a, b, ans, op } = this.q;
+    const sign = op === '+' ? '+' : '−';
     const readOut = fromPad ? `หนูเขียนว่า ${val} ` : '';
     if (val === ans) {
       this.locked = true;
       el.classList.add(el.id === 'ansDisplay' ? 'ok' : 'correct');
       const qm = $('#qmark'); if (qm) { qm.textContent = ans; qm.classList.add('solved'); }
-      awardStar('math');
+      awardStar('math', null, `${a} ${sign} ${b} = ${ans}`);
       showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
       TTS.speak(`${readOut}${pick(PRAISE_TH)} ${a} ${this.opWord()} ${b} เท่ากับ ${ans}`, 'th-TH');
       setTimeout(() => { this.next(); setTimeout(() => this.speakQuestion(), 300); }, 3200);
     } else {
       this.wrongs++;
       Sfx.wrong();
+      Store.logEvent('math', `${a} ${sign} ${b} = ${ans} (ตอบ ${val})`, false);
       if (el.id === 'ansDisplay') {
         el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
         // Keep the reading visible for a moment, then let the child write again
@@ -1592,8 +1683,12 @@ const VOW_NAME = {
 };
 const VOWEL_POOL = ['า', 'ี', 'ู', 'ิ', 'ุ', 'เ', 'แ', 'โ', 'ไ'];
 const CONS_POOL = Object.keys(CONS_NAME);
-const compose = (c, v) => PRE_VOWELS.includes(v) ? v + c : c + v;
-const vowelDisplay = v => PRE_VOWELS.includes(v) ? v + '◌' : '◌' + v;
+// A vowel may contain "◌" as the consonant placeholder (e.g. "เ◌า", "◌ัว") for lesson packs.
+const isPreVowel = v => v.length === 1 && PRE_VOWELS.includes(v);
+const compose = (c, v) => v.includes('◌') ? v.replace('◌', c) : isPreVowel(v) ? v + c : c + v;
+const vowelDisplay = v => v.includes('◌') ? v : isPreVowel(v) ? v + '◌' : '◌' + v;
+const consName = (c, it) => (it && it.cname) || CONS_NAME[c] || (c + 'อ');
+const vowName = (v, it) => (it && it.vname) || VOW_NAME[v] || ('สระ ' + vowelDisplay(v).replace('◌', 'อ'));
 
 // Simple consonant + vowel words that can be shown as a picture.
 const SPELL_WORDS = [
@@ -1612,6 +1707,9 @@ const READ_WORDS = [
   ['ข้าว', '🍚'], ['น้ำ', '💧'], ['ส้ม', '🍊'], ['กล้วย', '🍌'], ['ดาว', '⭐'], ['ดอกไม้', '🌸'],
   ['ฝน', '🌧️'], ['ไฟ', '🔥'], ['ตา', '👀'], ['หนังสือ', '📚']
 ].map(([w, e]) => ({ w, e }));
+// Built-in copies: lesson packs append to the live arrays above.
+const BUILTIN_SPELL = SPELL_WORDS.slice();
+const BUILTIN_READ = READ_WORDS.slice();
 
 /* =====================================================================
  * THAI module: logic
@@ -1641,9 +1739,9 @@ const ThaiGame = {
       idleText: 'กด 🔊 เพื่อฟัง แล้วกด 🎤 เพื่อพูดตามนะ',
       getTarget: () => READ_WORDS[this.readIdx].w,
       isMatch: thaiMatch,
-      onSuccess: () => {
+      onSuccess: effort => {
         const w = READ_WORDS[this.readIdx].w;
-        awardStar('thaiRead', 'read:' + w);
+        awardStar('thaiRead', 'read:' + w, w + (effort ? ' (ความพยายาม)' : ''));
         showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
         setTimeout(() => TTS.speak(`${pick(PRAISE_TH)} ${w}`, 'th-TH'), 300);
         this.renderReadCount();
@@ -1766,7 +1864,7 @@ const ThaiGame = {
       this.locked = true;
       setTimeout(() => this.evaluate(), 350);
     } else {
-      TTS.speak(type === 'c' ? CONS_NAME[ch] : VOW_NAME[ch], 'th-TH');
+      TTS.speak(type === 'c' ? consName(ch) : vowName(ch), 'th-TH');
     }
   },
   clearSlot(type) {
@@ -1792,14 +1890,15 @@ const ThaiGame = {
     sr.textContent = made;
     if (made === it.word) {
       sr.classList.add('ok');
-      awardStar('thaiSpell', 'spell:' + it.word);
+      awardStar('thaiSpell', 'spell:' + it.word, it.word);
       showBubble(it.e, `${it.word} ถูกต้อง!`);
       // Teach the spelling pattern: "ปอ ปลา - สระอู - ปู"
-      TTS.speak(`${CONS_NAME[it.c]} ${VOW_NAME[it.v]} ${it.word} ${pick(PRAISE_TH)}`, 'th-TH');
+      TTS.speak(`${consName(it.c, it)} ${vowName(it.v, it)} ${it.word} ${pick(PRAISE_TH)}`, 'th-TH');
       setTimeout(() => { if (Screens.current === 'thai' && this.item === it) this.nextSpell(true); }, 4200);
     } else {
       sr.classList.add('bad');
       Sfx.wrong();
+      Store.logEvent('thaiSpell', `${it.word} (ได้ ${made})`, false);
       TTS.speak(`${made} ยังไม่ใช่นะ ลองใหม่อีกครั้ง`, 'th-TH');
       setTimeout(() => {
         if (this.item !== it) return;
@@ -1822,7 +1921,7 @@ const ThaiGame = {
         void t.offsetWidth; t.classList.add('glow');
       }
     });
-    TTS.speak(`${it.word} ใช้ ${CONS_NAME[it.c]} กับ ${VOW_NAME[it.v]} ลองดูตัวที่กระพริบนะ`, 'th-TH');
+    TTS.speak(`${it.word} ใช้ ${consName(it.c, it)} กับ ${vowName(it.v, it)} ลองดูตัวที่กระพริบนะ`, 'th-TH');
   },
 
   /* --- Read aloud & repeat --- */
@@ -2057,6 +2156,8 @@ const PICTURES = [
   }
 ];
 
+const BUILTIN_PICTURES = PICTURES.slice();
+
 const PALETTE = ['#ff3b30', '#ff9500', '#ffcc00', '#a8e05f', '#34c759', '#5ac8fa',
                  '#007aff', '#af52de', '#ff6fb5', '#a0522d', '#ffd7b5', '#4a4a4a'];
 const SIZES = [16, 34, 64];
@@ -2075,15 +2176,7 @@ const EngGame = {
     this.lc = $('#lineCanvas');
     this.lctx = this.lc.getContext('2d', { willReadFrequently: true });
 
-    // Picture strip
-    const strip = $('#picStrip');
-    PICTURES.forEach((p, i) => {
-      const b = document.createElement('button');
-      b.className = 'pic-btn'; b.textContent = p.e; b.dataset.i = i;
-      b.setAttribute('aria-label', p.word);
-      b.addEventListener('click', () => { Sfx.pop(); this.loadPic(i); });
-      strip.appendChild(b);
-    });
+    this.rebuildStrip();
     // Palette
     const pal = $('#palette');
     PALETTE.forEach(col => {
@@ -2130,9 +2223,9 @@ const EngGame = {
       idleText: 'กด 🔊 ฟังคำศัพท์ แล้วกด 🎤 พูดตามนะ',
       getTarget: () => PICTURES[this.idx].word.toLowerCase(),
       isMatch: enMatch,
-      onSuccess: () => {
+      onSuccess: effort => {
         const p = PICTURES[this.idx];
-        awardStar('engSpeak', 'say:' + p.id);
+        awardStar('engSpeak', 'say:' + p.id, p.word + (effort ? ' (ความพยายาม)' : ''));
         showBubble(p.e, `Great! ${p.word}`);
         setTimeout(() => TTS.speak(`Great job! ${p.word.toLowerCase()}!`, 'en-US'), 300);
       }
@@ -2141,6 +2234,20 @@ const EngGame = {
     if ('ResizeObserver' in window) new ResizeObserver(() => this.fitBoard()).observe($('#boardWrap'));
     window.addEventListener('resize', () => this.fitBoard());
     this.refreshTools();
+  },
+  /* Picture strip (rebuilt when lesson packs add pictures). */
+  rebuildStrip() {
+    const strip = $('#picStrip');
+    strip.innerHTML = '';
+    PICTURES.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'pic-btn'; b.textContent = p.e; b.dataset.i = i;
+      b.setAttribute('aria-label', p.word);
+      b.addEventListener('click', () => { Sfx.pop(); this.loadPic(i); });
+      strip.appendChild(b);
+    });
+    if (this.idx >= PICTURES.length) { this.idx = 0; this.loaded = false; }
+    if (this.loaded) this.refreshStrip();
   },
   enter() {
     requestAnimationFrame(() => this.fitBoard());
@@ -2161,7 +2268,7 @@ const EngGame = {
 
   loadPic(i) {
     Listener.stop();
-    if (this.loaded) {
+    if (this.loaded && PICTURES[this.idx]) {
       // Keep the current artwork in memory for this session
       try { this.saved[PICTURES[this.idx].id] = this.cc.toDataURL('image/png'); } catch (e) { /* ignore */ }
     }
@@ -2346,7 +2453,7 @@ const EngGame = {
       return;
     }
     this.dirty = false;
-    awardStar('engColor', 'color:' + p.id);
+    awardStar('engColor', 'color:' + p.id, p.word);
     showBubble(p.e, `สวยมาก! ${p.word}`);
     TTS.speak(`Wow! Beautiful ${p.word.toLowerCase()}!`, 'en-US');
     this.refreshStrip();
@@ -2354,7 +2461,7 @@ const EngGame = {
 };
 
 /* =====================================================================
- * Modal & parent settings
+ * Modal helpers
  * ===================================================================== */
 function openModal(html) {
   $('#modalBody').innerHTML = html;
@@ -2362,60 +2469,704 @@ function openModal(html) {
 }
 function closeModal() { $('#modal').classList.add('hidden'); $('#modalBody').innerHTML = ''; }
 
-function openSettings() {
-  const d = Store.data, s = d.settings;
-  const micState = Listener.supported ? '✅ รองรับ' : '❌ ไม่รองรับในเบราว์เซอร์นี้';
-  const ttsState = TTS.supported ? '✅ รองรับ' : '❌ ไม่รองรับ';
+/* Simple grown-up check so children do not wander into the parent area. */
+function parentGate(onPass) {
+  const a = rand(3, 9), b = rand(3, 9);
   openModal(`
-    <h3>⚙️ สำหรับผู้ปกครอง</h3>
-    <div class="stat-grid">
-      <div class="stat">ดาวทั้งหมด<b>⭐ ${d.stars}</b></div>
-      <div class="stat">คณิตศาสตร์<b>${d.done.math || 0}</b></div>
-      <div class="stat">ไทย: ผสมคำ<b>${d.done.thaiSpell || 0}</b></div>
-      <div class="stat">ไทย: อ่านออกเสียง<b>${d.done.thaiRead || 0}</b></div>
-      <div class="stat">อังกฤษ: ระบายสี<b>${d.done.engColor || 0}</b></div>
-      <div class="stat">อังกฤษ: พูดคำศัพท์<b>${d.done.engSpeak || 0}</b></div>
-    </div>
-    <div class="set-row">🔔 เสียงเอฟเฟกต์
-      <button class="pill-btn" id="setSound">${s.sound ? '🔊 เปิด' : '🔇 ปิด'}</button></div>
-    <div class="set-row">🗣️ ความเร็วเสียงพูด
-      <span><button class="pill-btn" data-rate="0.8">🐢 ช้า</button>
-      <button class="pill-btn" data-rate="1">🐇 ปกติ</button></span></div>
-    <div class="set-row">🎤 ไมโครโฟน (Speech Recognition): ${micState}<br>🔊 เสียงพูด (Text-to-Speech): ${ttsState}</div>
-    <button class="pill-btn hold-btn" id="setReset"><div class="fill"></div><span>🗑️ กดค้าง 2 วินาที เพื่อล้างดาวและความคืบหน้า</span></button>
-  `);
-  const markRate = () => $$('#modalBody [data-rate]').forEach(b => {
-    b.style.background = Number(b.dataset.rate) === Number(s.rate) ? 'var(--thai)' : '#fff';
-    b.style.color = Number(b.dataset.rate) === Number(s.rate) ? '#fff' : 'inherit';
-  });
-  markRate();
-  $$('#modalBody [data-rate]').forEach(b => b.addEventListener('click', () => {
-    s.rate = Number(b.dataset.rate); Store.save(); markRate();
-    TTS.speak('สวัสดีจ้า', 'th-TH');
-  }));
-  $('#setSound').addEventListener('click', e => {
-    s.sound = !s.sound; Store.save();
-    e.currentTarget.textContent = s.sound ? '🔊 เปิด' : '🔇 ปิด';
-    Sfx.pop();
-  });
-  // Hold-to-reset prevents accidental resets by little fingers.
-  const rb = $('#setReset');
-  let timer = null;
-  const startHold = e => {
-    e.preventDefault();
-    rb.classList.add('holding');
-    timer = setTimeout(() => {
-      Store.reset();
-      updateStars(true);
-      ThaiGame.renderReadCount && ThaiGame.readIdx !== undefined && ThaiGame.renderReadCount();
-      EngGame.loaded && EngGame.refreshStrip();
-      closeModal();
-      showBubble('🧹', 'ล้างความคืบหน้าแล้ว');
-    }, 2000);
+    <h3>🔒 สำหรับผู้ปกครอง</h3>
+    <div style="text-align:center;font-size:22px">กรุณาตอบคำถาม: <b>${a} × ${b} = ?</b></div>
+    <input class="p-input" id="gateIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="คำตอบ">
+    <button class="pill-btn primary" id="gateOk" style="--accent:var(--thai)">เข้าสู่หน้าผู้ปกครอง</button>
+    <div id="gateMsg"></div>`);
+  const go = () => {
+    if (Number($('#gateIn').value) === a * b) { closeModal(); onPass(); }
+    else { $('#gateMsg').innerHTML = '<div class="msg err">คำตอบยังไม่ถูกต้อง</div>'; $('#gateIn').value = ''; }
   };
-  const endHold = () => { rb.classList.remove('holding'); clearTimeout(timer); };
-  rb.addEventListener('pointerdown', startHold);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => rb.addEventListener(t, endHold));
+  $('#gateOk').addEventListener('click', go);
+  $('#gateIn').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(() => { const i = $('#gateIn'); if (i) i.focus(); }, 100);
+}
+
+/* =====================================================================
+ * Small helpers shared by lesson packs and the dashboard
+ * ===================================================================== */
+const isEmojiOnly = t => !!t && t.length <= 16 && /^[\p{Extended_Pictographic}\p{Emoji_Component}‍️\s]+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+const iconHTML = icon => isEmojiOnly(icon) ? esc(icon) : `<span class="txt-icon">${esc(icon)}</span>`;
+const genNorm = s => (s || '').toLowerCase().normalize('NFC').replace(/[\s.,!?'"\-่-์]/g, '');
+const genericMatch = (h, t) => { const a = genNorm(h), b = genNorm(t); return !!a && !!b && (a.includes(b) || (b.includes(a) && a.length >= b.length - 1)); };
+function matcherFor(lang) {
+  const l = (lang || '').toLowerCase();
+  if (l.startsWith('th')) return thaiMatch;
+  if (l.startsWith('en')) return (h, t) => enMatch(h, t) || genericMatch(h, t);
+  return genericMatch;
+}
+function downloadText(name, text, type = 'application/json') {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const readFileText = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(file); });
+const fmtTime = t => { const d = new Date(t); const z = n => String(n).padStart(2, '0'); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear() + 543} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+
+/* Draw lesson-pack line-art written as simple SVG markup onto the canvas.
+ * Supports path, circle, ellipse, rect, line, polyline and polygon.
+ * fill="..." (not none) draws a solid ink shape; data-front="1" makes a
+ * shape hide lines behind it. Shapes are fitted into the 1000x1000 board. */
+function drawSvgLineArt(c, markup) {
+  let doc;
+  try {
+    const src = /^\s*<svg[\s>]/i.test(markup) ? markup : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">${markup}</svg>`;
+    doc = new DOMParser().parseFromString(src, 'image/svg+xml');
+  } catch (e) { return; }
+  const root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== 'svg') return;
+  const vb = (root.getAttribute('viewBox') || '0 0 1000 1000').split(/[\s,]+/).map(Number);
+  const [vx, vy, vw, vh] = vb.length === 4 && vb.every(n => isFinite(n)) && vb[2] > 0 && vb[3] > 0 ? vb : [0, 0, 1000, 1000];
+  const scale = Math.min(920 / vw, 920 / vh);
+  const n = (el, a) => parseFloat(el.getAttribute(a)) || 0;
+  c.save();
+  c.translate(500 - (vx + vw / 2) * scale, 500 - (vy + vh / 2) * scale);
+  c.scale(scale, scale);
+  c.lineWidth = 14 / scale;
+  root.querySelectorAll('*').forEach(el => {
+    const tag = el.nodeName.toLowerCase();
+    let p = null;
+    try {
+      if (tag === 'path') p = new Path2D(el.getAttribute('d') || '');
+      else if (tag === 'circle') { p = new Path2D(); p.arc(n(el, 'cx'), n(el, 'cy'), n(el, 'r'), 0, Math.PI * 2); }
+      else if (tag === 'ellipse') { p = new Path2D(); p.ellipse(n(el, 'cx'), n(el, 'cy'), n(el, 'rx'), n(el, 'ry'), 0, 0, Math.PI * 2); }
+      else if (tag === 'rect') { p = new Path2D(); p.rect(n(el, 'x'), n(el, 'y'), n(el, 'width'), n(el, 'height')); }
+      else if (tag === 'line') { p = new Path2D(); p.moveTo(n(el, 'x1'), n(el, 'y1')); p.lineTo(n(el, 'x2'), n(el, 'y2')); }
+      else if (tag === 'polyline' || tag === 'polygon') {
+        const pts = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+        if (pts.length >= 4) {
+          p = new Path2D(); p.moveTo(pts[0], pts[1]);
+          for (let i = 2; i + 1 < pts.length; i += 2) p.lineTo(pts[i], pts[i + 1]);
+          if (tag === 'polygon') p.closePath();
+        }
+      }
+    } catch (e) { p = null; }
+    if (!p) return;
+    const fill = (el.getAttribute('fill') || 'none').toLowerCase();
+    if (el.getAttribute('data-front')) {
+      c.save(); c.globalCompositeOperation = 'destination-out'; c.fill(p); c.restore();
+    }
+    if (fill !== 'none' && fill !== 'transparent') c.fill(p); else c.stroke(p);
+  });
+  c.restore();
+}
+
+/* =====================================================================
+ * Lesson packs: import new lessons and whole new subjects (JSON)
+ * ===================================================================== */
+const Packs = {
+  key: 'kidsLearningApp.packs.v1',
+  list: [],
+  load() {
+    try { const l = JSON.parse(localStorage.getItem(this.key) || '[]'); this.list = Array.isArray(l) ? l : []; }
+    catch (e) { this.list = []; }
+  },
+  save() {
+    try { localStorage.setItem(this.key, JSON.stringify(this.list)); return true; }
+    catch (e) { return false; }
+  },
+
+  /* Check and clean an imported pack. Returns {pack, errors, warnings}. */
+  validate(o) {
+    const errors = [], warnings = [];
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return { pack: null, errors: ['ไฟล์นี้ไม่ใช่บทเรียน (JSON object)'], warnings };
+    const str = (v, max) => (typeof v === 'string' || typeof v === 'number') ? String(v).trim().slice(0, max) : '';
+    const slug = v => /^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$/.test(String(v || '')) ? String(v) : '';
+    if (o.format && o.format !== 'kids-learning-pack') errors.push('"format" ต้องเป็น "kids-learning-pack"');
+    const id = slug(o.id);
+    if (!id) errors.push('ต้องมี "id" เป็นภาษาอังกฤษหรือตัวเลข เช่น "science-animals"');
+    const title = str(o.title, 60);
+    if (!title) errors.push('ต้องมี "title" (ชื่อชุดบทเรียน)');
+    const pack = { format: 'kids-learning-pack', version: 1, id, title, author: str(o.author, 60), desc: str(o.desc, 200), lessons: [], subjects: [] };
+    const items = (arr, where) => {
+      if (!Array.isArray(arr) || !arr.length) { warnings.push(`${where}: ไม่มี items`); return []; }
+      if (arr.length > 300) warnings.push(`${where}: ใช้ได้สูงสุด 300 ข้อ`);
+      return arr.slice(0, 300);
+    };
+
+    (Array.isArray(o.lessons) ? o.lessons : []).forEach((L, li) => {
+      const where = `lessons[${li}]`;
+      if (!L || typeof L !== 'object') return;
+      const key = `${L.subject}/${L.type}`;
+      const out = { subject: L.subject, type: L.type, items: [] };
+      if (key === 'thai/spell') {
+        items(L.items, where).forEach((it, i) => {
+          const c = str(it && it.c, 2), v = str(it && it.v, 6);
+          if (!/^[ก-ฮ]$/.test(c) || !v || !/^[ยวอะ-๎◌]+$/.test(v)) { warnings.push(`${where}.items[${i}]: ต้องมี c (พยัญชนะ 1 ตัว) และ v (สระ)`); return; }
+          out.items.push({ c, v, e: str(it.e, 16) || '❓', cname: str(it.cname, 30), vname: str(it.vname, 30) });
+        });
+      } else if (key === 'thai/read') {
+        items(L.items, where).forEach((it, i) => {
+          const w = str(it && it.w, 30);
+          if (!w) { warnings.push(`${where}.items[${i}]: ต้องมี w (คำ)`); return; }
+          out.items.push({ w, e: str(it.e, 16) || '📖' });
+        });
+      } else if (key === 'eng/color') {
+        items(L.items, where).forEach((it, i) => {
+          const pid = slug(it && it.id), word = str(it && it.word, 20).toUpperCase(), svg = str(it && it.svg, 30000);
+          if (!pid || !/^[A-Z][A-Z \-]*$/.test(word) || !svg) { warnings.push(`${where}.items[${i}]: ต้องมี id, word (ภาษาอังกฤษ) และ svg`); return; }
+          out.items.push({ id: pid, word, th: str(it.th, 30), e: str(it.e, 16) || '🖼️', svg });
+        });
+      } else {
+        warnings.push(`${where}: ไม่รู้จักชนิด "${key}" (ใช้ได้: thai/spell, thai/read, eng/color)`);
+        return;
+      }
+      if (out.items.length) pack.lessons.push(out);
+    });
+
+    (Array.isArray(o.subjects) ? o.subjects : []).forEach((S, si) => {
+      const where = `subjects[${si}]`;
+      if (!S || typeof S !== 'object') return;
+      const sid = slug(S.id), name = str(S.name, 30);
+      if (!sid || !name) { warnings.push(`${where}: ต้องมี id และ name`); return; }
+      const subj = {
+        id: sid, name, icon: str(S.icon, 8) || '📘', desc: str(S.desc, 60),
+        color: /^#[0-9a-f]{6}$/i.test(S.color || '') ? S.color : '#3fa7d6', activities: []
+      };
+      (Array.isArray(S.activities) ? S.activities : []).forEach((A, ai) => {
+        const aw = `${where}.activities[${ai}]`;
+        if (!A || typeof A !== 'object') return;
+        const aid = slug(A.id) || ('a' + ai);
+        const type = A.type, lang = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(A.lang || '') ? A.lang : 'th-TH';
+        const act = { id: aid, type, title: str(A.title, 30) || (type === 'quiz' ? 'ตอบคำถาม' : 'พูดตาม'), lang, items: [] };
+        if (type === 'quiz') {
+          items(A.items, aw).forEach((it, i) => {
+            const q = str(it && it.q, 120);
+            const choices = Array.isArray(it && it.choices) ? it.choices.map(x => str(x, 30)).filter(Boolean).slice(0, 4) : [];
+            let ans = it && it.answer;
+            if (typeof ans === 'string') ans = choices.indexOf(ans.trim());
+            if (!q || choices.length < 2 || !Number.isInteger(ans) || ans < 0 || ans >= choices.length) {
+              warnings.push(`${aw}.items[${i}]: ต้องมี q, choices (2-4 ตัวเลือก) และ answer`); return;
+            }
+            act.items.push({ q, e: str(it.e, 16), say: str(it.say, 160), choices, answer: ans });
+          });
+        } else if (type === 'speak') {
+          items(A.items, aw).forEach((it, i) => {
+            const w = str(it && it.w, 40);
+            if (!w) { warnings.push(`${aw}.items[${i}]: ต้องมี w (คำที่ให้พูด)`); return; }
+            act.items.push({ w, e: str(it.e, 16), th: str(it.th, 40), say: str(it.say, 80) });
+          });
+        } else { warnings.push(`${aw}: ชนิด "${type}" ยังไม่รองรับ (ใช้ได้: quiz, speak)`); return; }
+        if (act.items.length) subj.activities.push(act);
+      });
+      if (subj.activities.length) pack.subjects.push(subj);
+      else warnings.push(`${where}: ไม่มีกิจกรรมที่ใช้ได้`);
+    });
+
+    if (!pack.lessons.length && !pack.subjects.length) errors.push('ไม่พบบทเรียนที่ใช้งานได้ในไฟล์นี้');
+    return { pack: errors.length ? null : pack, errors, warnings };
+  },
+
+  summary(p) {
+    const parts = [];
+    p.lessons.forEach(L => {
+      const n = L.items.length;
+      if (L.subject === 'thai' && L.type === 'spell') parts.push(`ภาษาไทย ผสมคำ +${n} คำ`);
+      if (L.subject === 'thai' && L.type === 'read') parts.push(`ภาษาไทย อ่านออกเสียง +${n} คำ`);
+      if (L.subject === 'eng' && L.type === 'color') parts.push(`English ระบายสี +${n} ภาพ`);
+    });
+    p.subjects.forEach(S => parts.push(`วิชาใหม่ "${S.name}" (${S.activities.map(a => `${a.title} ${a.items.length} ข้อ`).join(', ')})`));
+    return parts.join(' • ');
+  },
+
+  install(obj) {
+    const { pack, errors, warnings } = this.validate(obj);
+    if (!pack) return { ok: false, errors, warnings };
+    const prev = this.list.slice();
+    const updated = this.list.some(p => p.id === pack.id);
+    this.list = this.list.filter(p => p.id !== pack.id).concat(pack);
+    if (!this.save()) { this.list = prev; return { ok: false, errors: ['พื้นที่เก็บข้อมูลเต็ม ลองลบบทเรียนที่ไม่ใช้ก่อน'], warnings }; }
+    this.apply();
+    return { ok: true, pack, updated, warnings };
+  },
+  remove(id) { this.list = this.list.filter(p => p.id !== id); this.save(); this.apply(); },
+
+  subjects() {
+    const out = [];
+    this.list.forEach(p => (p.subjects || []).forEach(S => out.push({ ...S, sid: `${p.id}--${S.id}`, packId: p.id })));
+    return out;
+  },
+  subject(sid) { return this.subjects().find(S => S.sid === sid) || null; },
+
+  /* Merge pack content into the built-in lessons and refresh the UI. */
+  apply() {
+    SPELL_WORDS.splice(0, SPELL_WORDS.length, ...BUILTIN_SPELL);
+    READ_WORDS.splice(0, READ_WORDS.length, ...BUILTIN_READ);
+    PICTURES.splice(0, PICTURES.length, ...BUILTIN_PICTURES);
+    this.list.forEach(p => (p.lessons || []).forEach(L => {
+      if (L.subject === 'thai' && L.type === 'spell') L.items.forEach(it => SPELL_WORDS.push({ ...it, word: compose(it.c, it.v) }));
+      if (L.subject === 'thai' && L.type === 'read') L.items.forEach(it => READ_WORDS.push({ w: it.w, e: it.e }));
+      if (L.subject === 'eng' && L.type === 'color') L.items.forEach(it => {
+        const pid = `${p.id}--${it.id}`;
+        if (PICTURES.some(x => x.id === pid)) return;
+        PICTURES.push({ id: pid, word: it.word, th: it.th, e: it.e, draw: c => drawSvgLineArt(c, it.svg) });
+      });
+    }));
+    ThaiGame.order = [];
+    if (ThaiGame.readIdx >= READ_WORDS.length) ThaiGame.readIdx = 0;
+    EngGame.rebuildStrip();
+    Home.render();
+  }
+};
+
+/* =====================================================================
+ * Home screen: built-in subjects + subjects from lesson packs
+ * ===================================================================== */
+const Home = {
+  render() {
+    const name = Store.data.settings.childName;
+    $('#helloText').textContent = name ? `สวัสดีจ้า น้อง${name}! วันนี้อยากเรียนอะไรดี?` : 'สวัสดีจ้า! วันนี้อยากเรียนอะไรดี?';
+    const grid = $('#subjectGrid');
+    $$('.pack-card', grid).forEach(c => c.remove());
+    Packs.subjects().forEach(S => {
+      const b = document.createElement('button');
+      b.className = 'subject-card pack-card';
+      b.dataset.sid = S.sid;
+      b.style.background = `linear-gradient(160deg, ${S.color}aa, ${S.color})`;
+      b.innerHTML = `<div class="s-emoji">${iconHTML(S.icon)}</div>
+        <div class="s-text"><div class="s-name">${esc(S.name)}</div><div class="s-desc">${esc(S.desc)}</div><div class="s-prog"></div></div>`;
+      b.addEventListener('click', () => { Sfx.pop(); Screens.show('pack', S.sid); });
+      grid.appendChild(b);
+    });
+    grid.classList.toggle('many', grid.children.length > 3);
+    updateStars(false);
+  }
+};
+
+/* =====================================================================
+ * Generic player for imported subjects (quiz + listen & repeat)
+ * ===================================================================== */
+const PackGame = {
+  sid: null, S: null, ai: 0, idx: 0, locked: false,
+  open(sid) {
+    this.sid = sid;
+    this.S = Packs.subject(sid);
+    const tabs = $('#packTabs');
+    tabs.innerHTML = '';
+    this.S.activities.forEach((a, i) => {
+      const b = document.createElement('button');
+      b.className = 'tab';
+      b.textContent = (a.type === 'quiz' ? '❓ ' : '🗣️ ') + a.title;
+      b.addEventListener('click', () => { Sfx.pop(); this.setAct(i); });
+      tabs.appendChild(b);
+    });
+    tabs.classList.toggle('hidden', this.S.activities.length < 2);
+    $('#scr-pack').style.setProperty('--accent', this.S.color);
+    this.setAct(Math.min(this.ai, this.S.activities.length - 1));
+  },
+  get act() { return this.S.activities[this.ai]; },
+  key(i = this.idx) { return `pack:${this.sid}:${this.act.id}:${i}`; },
+  setAct(i) {
+    this.ai = i; this.idx = 0;
+    $$('#packTabs .tab').forEach((t, k) => t.classList.toggle('active', k === i));
+    this.render();
+  },
+  go(i) { const n = this.act.items.length; this.idx = (i + n) % n; this.render(); },
+  stillHere(idx, ai) { return Screens.current === 'pack' && this.idx === idx && this.ai === ai; },
+  render() {
+    Listener.stop();
+    this.locked = false;
+    const A = this.act, it = A.items[this.idx], panel = $('#packPanel');
+    const done = Store.data.mastered[this.key()] ? ' ✅' : '';
+    const nav = `<div class="nav-row"><button class="round-btn" data-nav="-1" aria-label="ก่อนหน้า">◀️</button>
+      <div class="read-count">${this.idx + 1} / ${A.items.length}${done}</div>
+      <button class="round-btn" data-nav="1" aria-label="ถัดไป">▶️</button></div>`;
+    if (A.type === 'quiz') {
+      panel.innerHTML = `<div class="card quiz-card">
+        ${it.e ? `<div class="big-emoji quiz-emoji" data-say>${esc(it.e)}</div>` : ''}
+        <div class="quiz-top"><div class="quiz-q" data-say>${esc(it.q)}</div><button class="round-btn" data-say aria-label="ฟังคำถาม">🔊</button></div>
+        <div class="quiz-choices">${it.choices.map((c, k) => `<button class="choice ${isEmojiOnly(c) && Array.from(c.replace(/\ufe0f/g, '')).length <= 2 ? 'emoji-choice' : 'text-choice'}" data-k="${k}">${esc(c)}</button>`).join('')}</div>
+        ${nav}</div>`;
+      $$('#packPanel .choice').forEach(b => b.addEventListener('click', () => this.answer(Number(b.dataset.k), b)));
+      setTimeout(() => this.say(), 250);
+    } else {
+      panel.innerHTML = `<div class="card read-card">
+        <div class="big-emoji" data-say>${esc(it.e || '🗣️')}</div>
+        <div class="read-word pack-word" data-say>${esc(it.w)}</div>
+        ${it.th ? `<div class="eng-th">${esc(it.th)}</div>` : ''}
+        <div class="row-btns"><button class="big-action hear" data-say>🔊 ฟัง</button><button class="big-action mic" id="packMic">🎤 พูดตาม</button></div>
+        <div class="mic-status" id="packStatus"></div>
+        <button class="pill-btn hidden" id="packSelf">🙋 หนูพูดแล้ว!</button>
+        ${nav}</div>`;
+      const idx = this.idx, ai = this.ai;
+      makeSpeakPractice({
+        micBtn: $('#packMic'), statusEl: $('#packStatus'), selfBtn: $('#packSelf'), lang: A.lang,
+        idleText: 'กด 🔊 เพื่อฟัง แล้วกด 🎤 เพื่อพูดตามนะ',
+        getTarget: () => it.w, isMatch: matcherFor(A.lang),
+        onSuccess: effort => {
+          awardStar('pack:' + this.sid, this.key(idx), it.w + (effort ? ' (ความพยายาม)' : ''));
+          showBubble(it.e || pick(PRAISE_EMOJI), pick(PRAISE_TH));
+          setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 3000);
+        }
+      }).reset();
+      setTimeout(() => this.say(), 250);
+    }
+    $$('#packPanel [data-say]').forEach(b => b.addEventListener('click', () => this.say()));
+    $$('#packPanel [data-nav]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); this.go(this.idx + Number(b.dataset.nav)); }));
+  },
+  say() {
+    const A = this.act, it = A.items[this.idx];
+    if (A.type === 'quiz') TTS.speak(it.say || it.q, A.lang);
+    else TTS.speak(it.say || it.w, A.lang, { rate: A.lang.startsWith('th') ? 0.7 : 0.75 });
+  },
+  answer(k, btn) {
+    if (this.locked) return;
+    const it = this.act.items[this.idx];
+    if (k === it.answer) {
+      this.locked = true;
+      btn.classList.add('correct');
+      awardStar('pack:' + this.sid, this.key(), it.q.slice(0, 40));
+      showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
+      TTS.speak(pick(PRAISE_TH), 'th-TH');
+      const idx = this.idx, ai = this.ai;
+      setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2600);
+    } else {
+      btn.classList.add('wrong'); btn.disabled = true;
+      Sfx.wrong();
+      Store.logEvent('pack:' + this.sid, `${it.q.slice(0, 28)} (ตอบ ${it.choices[k]})`, false);
+      TTS.speak(pick(ENCOURAGE_TH), 'th-TH');
+    }
+  }
+};
+
+/* =====================================================================
+ * Progress report (also shareable as a link: #report=...)
+ * ===================================================================== */
+const KIND_LABELS = {
+  math: '🔢 คณิตศาสตร์', thaiSpell: 'กขค ภาษาไทย: ผสมคำ', thaiRead: 'กขค ภาษาไทย: อ่านออกเสียง',
+  engColor: '🔤 English: ระบายสี', engSpeak: '🔤 English: พูดคำศัพท์'
+};
+const NO_WRONG_KINDS = ['thaiRead', 'engColor', 'engSpeak'];
+function kindLabel(k) {
+  if (KIND_LABELS[k]) return KIND_LABELS[k];
+  if (k.startsWith('pack:')) { const S = Packs.subject(k.slice(5)); return S ? `${S.icon} ${S.name}` : '📦 บทเรียนที่ลบไปแล้ว'; }
+  return k;
+}
+function masteredGroups(d) {
+  const groups = {};
+  const add = (title, item) => { (groups[title] = groups[title] || []).push(item); };
+  const picWord = id => { const p = PICTURES.find(x => x.id === id); return p ? `${p.e} ${p.word}` : null; };
+  Object.keys(d.mastered).forEach(key => {
+    const [kind, ...rest] = key.split(':');
+    const id = rest.join(':');
+    if (kind === 'spell') add('ภาษาไทย: ผสมคำ', id);
+    else if (kind === 'read') add('ภาษาไทย: อ่านออกเสียง', id);
+    else if (kind === 'color') { const w = picWord(id); if (w) add('English: ระบายสี', w); }
+    else if (kind === 'say') { const w = picWord(id); if (w) add('English: พูดคำศัพท์', w); }
+    else if (kind === 'pack') {
+      const [sid, aid, idx] = rest;
+      const S = Packs.subject(sid); if (!S) return;
+      const A = S.activities.find(a => a.id === aid); const it = A && A.items[Number(idx)];
+      if (it) add(`${S.name}: ${A.title}`, it.w || it.q);
+    }
+  });
+  return Object.keys(groups).map(title => ({ title, items: groups[title] }));
+}
+function buildReport(d) {
+  const now = new Date();
+  const days = [];
+  let todayStars = 0, played30 = 0;
+  for (let i = 29; i >= 0; i--) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const v = d.log.days[Store.dayKey(t)] || { stars: 0, right: 0, wrong: 0 };
+    if (v.stars || v.right || v.wrong) played30++;
+    if (i < 14) days.push({ lbl: String(t.getDate()), full: `${t.getDate()}/${t.getMonth() + 1}`, stars: v.stars || 0, right: v.right || 0, wrong: v.wrong || 0 });
+    if (i === 0) todayStars = v.stars || 0;
+  }
+  const kinds = ['math', 'thaiSpell', 'thaiRead', 'engColor', 'engSpeak', ...Packs.subjects().map(S => 'pack:' + S.sid)];
+  Object.keys(d.done).concat(Object.keys(d.wrong)).forEach(k => { if (!kinds.includes(k)) kinds.push(k); });
+  const rows = kinds.map(k => ({ label: kindLabel(k), right: d.done[k] || 0, wrong: NO_WRONG_KINDS.includes(k) ? null : (d.wrong[k] || 0) }));
+  let r = 0, w = 0;
+  rows.forEach(x => { if (x.wrong !== null) { r += x.right; w += x.wrong; } });
+  return {
+    v: 1, at: Date.now(), name: d.settings.childName || '', stars: d.stars, todayStars, played30,
+    accuracy: r + w ? Math.round(r * 100 / (r + w)) : null,
+    days, rows, mastered: masteredGroups(d),
+    recent: d.log.recent.slice(0, 25).map(e => ({ t: e.t, label: kindLabel(e.k), d: e.d, ok: e.ok }))
+  };
+}
+const B64 = {
+  enc(bytes) { let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const bin = atob(str); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+};
+async function encodeReport(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if ('CompressionStream' in window) {
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+      return 'z' + B64.enc(new Uint8Array(await new Response(stream).arrayBuffer()));
+    } catch (e) { /* fall back to plain */ }
+  }
+  return 'j' + B64.enc(bytes);
+}
+async function decodeReport(code) {
+  let bytes = B64.dec(code.slice(1));
+  if (code[0] === 'z') {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+const appBaseUrl = () => location.href.split('#')[0];
+
+/* =====================================================================
+ * Parent dashboard
+ * ===================================================================== */
+const Parent = {
+  readOnly: false,
+  open(arg) {
+    this.readOnly = !!(arg && arg.report);
+    const rep = this.readOnly ? arg.report : buildReport(Store.data);
+    const body = $('#parentBody');
+    body.innerHTML = this.reportHTML(rep) + (this.readOnly ? '' : this.manageHTML());
+    body.scrollTop = 0;
+    if (!this.readOnly) this.bindManage();
+  },
+  reportHTML(rep) {
+    const max = Math.max(1, ...rep.days.map(d => d.stars));
+    const rows = rep.rows.map(r => {
+      const acc = r.wrong === null ? '—' : (r.right + r.wrong ? Math.round(r.right * 100 / (r.right + r.wrong)) + '%' : '—');
+      return `<tr><td>${esc(r.label)}</td><td>${r.right}</td><td>${r.wrong === null ? '—' : r.wrong}</td><td>${acc}</td></tr>`;
+    }).join('');
+    const groups = rep.mastered.length
+      ? rep.mastered.map(g => `<div class="grp-title">${esc(g.title)} (${g.items.length})</div><div class="chips">${g.items.map(x => `<span class="chip-s">${esc(x)}</span>`).join('')}</div>`).join('')
+      : '<div class="msg">ยังไม่มี — เริ่มเรียนแล้วคำที่ทำได้จะขึ้นที่นี่</div>';
+    const recent = rep.recent.length
+      ? rep.recent.map(e => `<div><span>${e.ok ? '✅' : '❌'} <b>${esc(e.label)}</b> ${esc(e.d)}</span><small>${fmtTime(e.t)}</small></div>`).join('')
+      : '<div class="msg">ยังไม่มีกิจกรรม</div>';
+    return `
+      ${this.readOnly ? `<div class="msg">📨 รายงานความก้าวหน้า${rep.name ? ` ของ <b>น้อง${esc(rep.name)}</b>` : ''} ณ ${fmtTime(rep.at)}<br><small>เป็นข้อมูล ณ เวลาที่ส่งลิงก์ — ถ้าต้องการข้อมูลล่าสุด ให้กด "สร้างลิงก์รายงาน" บน iPad อีกครั้ง</small></div>` : ''}
+      <div class="card"><h3>📊 ภาพรวม${rep.name ? ` ของน้อง${esc(rep.name)}` : ''}</h3>
+        <div class="kpi-row">
+          <div class="kpi"><b>⭐ ${rep.stars}</b>ดาวทั้งหมด</div>
+          <div class="kpi"><b>${rep.todayStars}</b>ดาววันนี้</div>
+          <div class="kpi"><b>${rep.played30}</b>วันที่เรียน (30 วัน)</div>
+          <div class="kpi"><b>${rep.accuracy === null ? '—' : rep.accuracy + '%'}</b>ตอบถูก (ข้อที่มีถูก/ผิด)</div>
+        </div></div>
+      <div class="card"><h3>📅 ดาวที่ได้ใน 14 วันล่าสุด <small class="p-note">(ตัวเลขใต้แท่ง = วันที่)</small></h3>
+        <div class="bars">${rep.days.map(d => `<div class="bar-col" title="${esc(d.full || d.lbl)}: ถูก ${d.right} ผิด ${d.wrong}"><div class="bar" style="height:${Math.max(2, Math.round(d.stars / max * 100))}%"><span>${d.stars || ''}</span></div><div class="bar-lbl">${d.lbl}</div></div>`).join('')}</div></div>
+      <div class="card"><h3>📚 แยกตามกิจกรรม</h3>
+        <table class="tbl"><tr><th>กิจกรรม</th><th>ถูก ⭐</th><th>ผิด</th><th>แม่นยำ</th></tr>${rows}</table>
+        <div class="p-note">"—" คือกิจกรรมที่ไม่นับผิด เช่น การพูดตามและระบายสี</div></div>
+      <div class="card"><h3>🏅 คำ / ภาพที่ทำได้แล้ว</h3>${groups}</div>
+      <div class="card"><h3>🕒 กิจกรรมล่าสุด</h3><div class="recent">${recent}</div></div>`;
+  },
+  manageHTML() {
+    const s = Store.data.settings;
+    const mic = Listener.supported ? '✅ รองรับ' : '❌ ไม่รองรับ';
+    const tts = TTS.supported ? '✅ รองรับ' : '❌ ไม่รองรับ';
+    return `
+      <div class="card"><h3>📤 ส่งรายงานให้ผู้ปกครอง</h3>
+        <div class="p-note">สร้างลิงก์แล้วส่งทาง LINE / AirDrop / อีเมล — เปิดดูได้บนมือถือหรือคอมพิวเตอร์ทุกเครื่อง (เป็นข้อมูล ณ เวลาที่กดสร้าง)</div>
+        <div class="p-row"><button class="pill-btn primary" id="pShare">📤 สร้างลิงก์รายงาน</button></div>
+        <div id="pShareOut"></div></div>
+      <div class="card"><h3>📦 บทเรียนเพิ่มเติม</h3>
+        <div class="grp-title">ติดตั้งแล้ว</div><div id="pInstalled"></div>
+        <div class="grp-title">บทเรียนที่มีให้ติดตั้ง</div><div id="pCatalog"><div class="msg">กำลังโหลดรายการ...</div></div>
+        <div class="grp-title">นำเข้าบทเรียนใหม่</div>
+        <div class="p-row"><input class="p-input" id="pUrl" placeholder="ลิงก์ไฟล์บทเรียน (.json)" inputmode="url" autocapitalize="off" autocorrect="off"><button class="pill-btn" id="pUrlBtn">⬇️ โหลดจากลิงก์</button></div>
+        <div class="p-row"><label class="pill-btn" for="pFile">📂 เลือกไฟล์ .json</label><input type="file" id="pFile" class="vh" accept=".json,application/json,text/plain">
+          <button class="pill-btn" id="pTemplate">📄 ดาวน์โหลดไฟล์ตัวอย่าง</button></div>
+        <textarea class="p-input" id="pPaste" placeholder="หรือวางข้อความ JSON ของบทเรียนที่นี่" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <div class="p-row"><button class="pill-btn" id="pPasteBtn">📋 นำเข้าจากข้อความ</button></div>
+        <div id="pImportMsg"></div></div>
+      <div class="card"><h3>💾 สำรอง / ย้ายข้อมูล</h3>
+        <div class="p-note">เก็บดาว ความคืบหน้า และบทเรียนที่ติดตั้งไว้เป็นไฟล์ ใช้ย้ายไปเครื่องใหม่ได้</div>
+        <div class="p-row"><button class="pill-btn" id="pBackup">💾 ดาวน์โหลดไฟล์สำรอง</button>
+          <label class="pill-btn" for="pRestore">📂 กู้คืนจากไฟล์</label><input type="file" id="pRestore" class="vh" accept=".json,application/json,text/plain"></div>
+        <div id="pBackupMsg"></div></div>
+      <div class="card"><h3>⚙️ ตั้งค่า</h3>
+        <div class="set-row">👧 ชื่อเล่นของเด็ก <input class="p-input" id="pName" maxlength="20" value="${esc(s.childName || '')}" placeholder="เช่น มะลิ" style="max-width:260px"></div>
+        <div class="set-row">🔔 เสียงเอฟเฟกต์ <button class="pill-btn" id="setSound">${s.sound ? '🔊 เปิด' : '🔇 ปิด'}</button></div>
+        <div class="set-row">🗣️ ความเร็วเสียงพูด <span><button class="pill-btn" data-rate="0.8">🐢 ช้า</button> <button class="pill-btn" data-rate="1">🐇 ปกติ</button></span></div>
+        <div class="set-row">🎤 ไมโครโฟน: ${mic} &nbsp; 🔊 เสียงพูด: ${tts}</div>
+        <button class="pill-btn hold-btn" id="setReset"><div class="fill"></div><span>🗑️ กดค้าง 2 วินาที เพื่อล้างดาวและความคืบหน้า</span></button></div>`;
+  },
+  msg(id, html, cls = '') { const el = $('#' + id); if (el) el.innerHTML = `<div class="msg ${cls}">${html}</div>`; },
+
+  bindManage() {
+    const s = Store.data.settings;
+    this.renderInstalled();
+    this.loadCatalog();
+    $('#pShare').addEventListener('click', () => this.share());
+    $('#pUrlBtn').addEventListener('click', () => this.installFromUrl($('#pUrl').value.trim(), 'pImportMsg'));
+    $('#pFile').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { this.installFromText(await readFileText(f), 'pImportMsg'); } catch (err) { this.msg('pImportMsg', 'อ่านไฟล์ไม่ได้', 'err'); }
+      e.target.value = '';
+    });
+    $('#pPasteBtn').addEventListener('click', () => this.installFromText($('#pPaste').value, 'pImportMsg'));
+    $('#pTemplate').addEventListener('click', () => downloadText('lesson-template.json', JSON.stringify(SAMPLE_PACK, null, 2)));
+    $('#pBackup').addEventListener('click', () => {
+      const backup = { format: 'kids-learning-backup', version: 1, at: Date.now(), data: Store.data, packs: Packs.list };
+      downloadText(`kids-learning-backup-${Store.dayKey()}.json`, JSON.stringify(backup));
+    });
+    $('#pRestore').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      e.target.value = '';
+      try {
+        const b = JSON.parse(await readFileText(f));
+        if (!b || b.format !== 'kids-learning-backup' || !b.data) throw new Error('bad');
+        if (!confirm('กู้คืนข้อมูลจากไฟล์นี้? ข้อมูลปัจจุบันบนเครื่องนี้จะถูกแทนที่')) return;
+        localStorage.setItem(Store.key, JSON.stringify(b.data));
+        Store.load();
+        Packs.list = Array.isArray(b.packs) ? b.packs : [];
+        Packs.save(); Packs.apply();
+        this.open();
+        this.msg('pBackupMsg', '✅ กู้คืนข้อมูลเรียบร้อย', 'ok');
+      } catch (err) { this.msg('pBackupMsg', 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของแอป', 'err'); }
+    });
+    $('#pName').addEventListener('input', e => { s.childName = e.target.value.trim().slice(0, 20); Store.save(); Home.render(); });
+    $('#setSound').addEventListener('click', e => { s.sound = !s.sound; Store.save(); e.currentTarget.textContent = s.sound ? '🔊 เปิด' : '🔇 ปิด'; Sfx.pop(); });
+    const markRate = () => $$('#parentBody [data-rate]').forEach(b => {
+      const on = Number(b.dataset.rate) === Number(s.rate);
+      b.style.background = on ? 'var(--thai)' : '#fff'; b.style.color = on ? '#fff' : 'inherit';
+    });
+    markRate();
+    $$('#parentBody [data-rate]').forEach(b => b.addEventListener('click', () => { s.rate = Number(b.dataset.rate); Store.save(); markRate(); TTS.speak('สวัสดีจ้า', 'th-TH'); }));
+    // Hold-to-reset prevents accidental resets by little fingers.
+    const rb = $('#setReset');
+    let timer = null;
+    rb.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      rb.classList.add('holding');
+      timer = setTimeout(() => {
+        Store.reset(); Home.render(); updateStars(true);
+        EngGame.loaded && EngGame.refreshStrip();
+        this.open();
+        showBubble('🧹', 'ล้างความคืบหน้าแล้ว');
+      }, 2000);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => rb.addEventListener(t, () => { rb.classList.remove('holding'); clearTimeout(timer); }));
+  },
+
+  renderInstalled() {
+    const el = $('#pInstalled');
+    if (!Packs.list.length) { el.innerHTML = '<div class="msg">ยังไม่มีบทเรียนเพิ่มเติม</div>'; return; }
+    el.innerHTML = Packs.list.map(p => `<div class="pack-item"><div class="pi-t"><b>${esc(p.title)}</b><small>${esc(Packs.summary(p))}</small></div>
+      <button class="pill-btn" data-del="${esc(p.id)}">🗑️ ลบ</button></div>`).join('');
+    $$('#pInstalled [data-del]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm('ลบบทเรียนชุดนี้? (ดาวที่ได้แล้วยังอยู่)')) return;
+      Packs.remove(b.dataset.del); this.renderInstalled(); this.loadCatalog();
+    }));
+  },
+  async loadCatalog() {
+    const el = $('#pCatalog');
+    try {
+      const res = await fetch('lessons/index.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(res.status);
+      const cat = await res.json();
+      const list = Array.isArray(cat.packs) ? cat.packs : [];
+      if (!list.length) { el.innerHTML = '<div class="msg">ยังไม่มีบทเรียนในรายการ</div>'; return; }
+      el.innerHTML = list.map((p, i) => {
+        const installed = Packs.list.some(x => x.id === p.id);
+        return `<div class="pack-item"><div class="pi-t"><b>${esc(p.icon || '📦')} ${esc(p.title || p.file)}</b><small>${esc(p.desc || '')}</small></div>
+          <button class="pill-btn ${installed ? '' : 'primary'}" data-cat="${i}">${installed ? '🔄 อัปเดต' : '⬇️ ติดตั้ง'}</button></div>`;
+      }).join('');
+      $$('#pCatalog [data-cat]').forEach(b => b.addEventListener('click', () => {
+        const p = list[Number(b.dataset.cat)];
+        this.installFromUrl(new URL(String(p.file), new URL('lessons/', location.href)).href, 'pImportMsg');
+      }));
+    } catch (e) {
+      el.innerHTML = '<div class="msg">โหลดรายการบทเรียนไม่ได้ (ต้องเปิดผ่านเว็บไซต์และต่ออินเทอร์เน็ต) — ยังนำเข้าจากลิงก์หรือไฟล์ด้านล่างได้</div>';
+    }
+  },
+  async installFromUrl(url, msgId) {
+    if (!url) { this.msg(msgId, 'กรุณาใส่ลิงก์ไฟล์บทเรียน', 'err'); return; }
+    this.msg(msgId, '⏳ กำลังโหลด...');
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      this.installFromText(await res.text(), msgId);
+    } catch (e) {
+      this.msg(msgId, `โหลดไม่สำเร็จ (${esc(e.message)})<br><small>ลิงก์ต้องเป็นไฟล์ .json ที่เปิดได้โดยตรง เช่น ไฟล์ใน GitHub Pages หรือ raw.githubusercontent.com</small>`, 'err');
+    }
+  },
+  installFromText(text, msgId) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { this.msg(msgId, 'รูปแบบ JSON ไม่ถูกต้อง: ' + esc(e.message), 'err'); return; }
+    const r = Packs.install(obj);
+    const warn = r.warnings && r.warnings.length ? `<br><small>⚠️ ข้ามบางรายการ: ${r.warnings.slice(0, 6).map(esc).join(' / ')}${r.warnings.length > 6 ? ' ...' : ''}</small>` : '';
+    if (!r.ok) { this.msg(msgId, '❌ นำเข้าไม่สำเร็จ: ' + r.errors.map(esc).join(' / ') + warn, 'err'); return; }
+    this.msg(msgId, `✅ ${r.updated ? 'อัปเดต' : 'ติดตั้ง'} "${esc(r.pack.title)}" แล้ว — ${esc(Packs.summary(r.pack))}${warn}`, 'ok');
+    if ($('#pInstalled')) { this.renderInstalled(); this.loadCatalog(); }
+  },
+  async share() {
+    const out = $('#pShareOut');
+    out.innerHTML = '<div class="msg">⏳ กำลังสร้างลิงก์...</div>';
+    const url = appBaseUrl() + '#report=' + await encodeReport(buildReport(Store.data));
+    const name = Store.data.settings.childName;
+    out.innerHTML = `<textarea class="p-input share-url" readonly>${esc(url)}</textarea>
+      <div class="p-row"><button class="pill-btn primary" id="pDoShare">📲 ส่งลิงก์</button><button class="pill-btn" id="pCopy">📋 คัดลอกลิงก์</button></div>`;
+    $('#pCopy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(url); showBubble('📋', 'คัดลอกแล้ว'); }
+      catch (e) { const t = $('#pShareOut textarea'); t.focus(); t.select(); }
+    });
+    $('#pDoShare').addEventListener('click', async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: 'รายงานความก้าวหน้า', text: `รายงานการเรียน${name ? 'ของน้อง' + name : ''} 📊`, url }); } catch (e) { /* cancelled */ }
+      } else { $('#pCopy').click(); }
+    });
+  },
+  async showReport(code) {
+    Screens.show('parent', { report: { v: 1, at: Date.now(), stars: 0, todayStars: 0, played30: 0, accuracy: null, days: [], rows: [], mastered: [], recent: [] } });
+    try {
+      const rep = await decodeReport(code);
+      Screens.show('parent', { report: rep });
+    } catch (e) {
+      $('#parentBody').innerHTML = '<div class="msg err">เปิดรายงานไม่ได้ ลิงก์อาจไม่ครบ ลองคัดลอกลิงก์ทั้งหมดอีกครั้ง</div>';
+    }
+  }
+};
+
+/* Example pack offered as a downloadable template for parents/teachers. */
+const SAMPLE_PACK = {
+  format: 'kids-learning-pack', version: 1, id: 'my-first-pack', title: 'บทเรียนตัวอย่างของฉัน', author: 'ชื่อผู้สร้าง',
+  lessons: [
+    { subject: 'thai', type: 'spell', items: [{ c: 'ม', v: 'ือ', e: '✋' }, { c: 'ต', v: 'เ◌า', e: '🍳' }] },
+    { subject: 'thai', type: 'read', items: [{ w: 'ลิง', e: '🐒' }, { w: 'ผีเสื้อ', e: '🦋' }] },
+    { subject: 'eng', type: 'color', items: [{ id: 'heart', word: 'HEART', th: 'หัวใจ', e: '❤️', svg: "<path d='M500 850 C200 650 120 450 220 320 C320 200 460 260 500 360 C540 260 680 200 780 320 C880 450 800 650 500 850 Z'/>" }] }
+  ],
+  subjects: [{
+    id: 'science', name: 'วิทยาศาสตร์', icon: '🔬', color: '#3fa7d6', desc: 'สัตว์และธรรมชาติ',
+    activities: [
+      { id: 'sounds', type: 'quiz', title: 'เสียงสัตว์', lang: 'th-TH', items: [
+        { q: 'สัตว์ตัวไหนร้อง เหมียว เหมียว', choices: ['🐱', '🐶', '🐮'], answer: 0 },
+        { q: 'สัตว์ตัวไหนร้อง ก๊าบ ก๊าบ', choices: ['🐔', '🦆', '🐷'], answer: 1 }] },
+      { id: 'words', type: 'speak', title: 'พูดชื่อสัตว์ภาษาอังกฤษ', lang: 'en-US', items: [
+        { w: 'dog', e: '🐶', th: 'หมา' }, { w: 'bird', e: '🐦', th: 'นก' }] }
+    ]
+  }]
+};
+
+/* =====================================================================
+ * Deep links: #parent, #report=..., #pack=<url>
+ * ===================================================================== */
+function dismissSplash() {
+  const sp = $('#splash');
+  if (sp) sp.remove();
+}
+function handleRoute() {
+  const h = location.hash || '';
+  if (!h || h === '#') return;
+  if (h.startsWith('#report=')) { dismissSplash(); Parent.showReport(h.slice(8)); }
+  else if (h === '#parent') { dismissSplash(); parentGate(() => Screens.show('parent')); }
+  else if (h.startsWith('#pack=')) {
+    const url = decodeURIComponent(h.slice(6));
+    openModal(`<h3>📦 ติดตั้งบทเรียนใหม่</h3>
+      <div class="p-note" style="word-break:break-all">${esc(url)}</div>
+      <button class="pill-btn primary" id="routeInstall" style="--accent:var(--thai)">⬇️ ติดตั้งบทเรียนนี้</button>
+      <div id="routeMsg"></div>`);
+    $('#routeInstall').addEventListener('click', () => Parent.installFromUrl(new URL(url, location.href).href, 'routeMsg'));
+  } else return;
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 /* =====================================================================
@@ -2424,17 +3175,28 @@ function openSettings() {
 const Screens = {
   current: 'home',
   titles: { home: 'หนูน้อยเรียนสนุก', math: '🔢 คณิตศาสตร์', thai: '<span class="txt-icon">กขค</span> ภาษาไทย', eng: '🔤 English ระบายสี' },
-  show(name) {
+  show(name, arg) {
     Listener.stop();
     TTS.stop();
+    let title = this.titles[name];
+    if (name === 'pack') {
+      const S = Packs.subject(arg);
+      if (!S) { name = 'home'; title = this.titles.home; }
+      else title = `${iconHTML(S.icon)} ${esc(S.name)}`;
+    }
+    if (name === 'parent') title = arg && arg.report ? '📊 รายงานความก้าวหน้า' : '👨‍👩‍👧 หน้าผู้ปกครอง';
     this.current = name;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + name));
-    $('#title').innerHTML = this.titles[name];
+    $('#title').innerHTML = title;
     $('#btnHome').classList.toggle('invisible', name === 'home');
     $('#btnSettings').classList.toggle('invisible', name !== 'home');
+    // A shared report shows someone else's stars: hide this device's counter there.
+    $('#starCount').classList.toggle('hidden', name === 'parent' && !!(arg && arg.report));
     if (name === 'math') MathGame.enter();
     if (name === 'thai') ThaiGame.enter();
     if (name === 'eng') EngGame.enter();
+    if (name === 'pack') PackGame.open(arg);
+    if (name === 'parent') Parent.open(arg);
     if (name === 'home') updateStars(false);
   }
 };
@@ -2462,19 +3224,21 @@ function setupPwaAssets() {
  * ===================================================================== */
 function boot() {
   Store.load();
+  Packs.load();
   TTS.init();
   Confetti.init();
   setupPwaAssets();
   MathGame.init();
   ThaiGame.init();
   EngGame.init();
+  Packs.apply(); // merges lesson packs + renders the home screen
   updateStars(false);
 
   // Global iPad guards: no pinch-zoom / double-tap zoom / rubber-band scroll.
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
   // (Double-tap zoom is disabled via CSS touch-action:manipulation, so fast taps still register.)
   document.addEventListener('touchmove', e => {
-    if (!e.target.closest('.scroll-y, .eng-panel, .pic-strip, .visual, .modal-box')) e.preventDefault();
+    if (!e.target.closest('.scroll-y, .eng-panel, .pic-strip, .visual, .modal-box, .parent-body, textarea')) e.preventDefault();
   }, { passive: false });
   document.addEventListener('contextmenu', e => { if (!e.target.closest('.save-img')) e.preventDefault(); });
   // Re-activate audio after returning from background
@@ -2488,7 +3252,7 @@ function boot() {
   // Navigation
   $$('[data-go]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); Screens.show(b.dataset.go); }));
   $('#btnHome').addEventListener('click', () => { Sfx.pop(); Screens.show('home'); });
-  $('#btnSettings').addEventListener('click', () => { Sfx.pop(); openSettings(); });
+  $('#btnSettings').addEventListener('click', () => { Sfx.pop(); parentGate(() => Screens.show('parent')); });
   $('#modalClose').addEventListener('click', () => { Sfx.pop(); closeModal(); });
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
   $('#starCount').addEventListener('click', () => {
@@ -2515,6 +3279,10 @@ function boot() {
     setTimeout(() => sp.remove(), 420);
     Confetti.burst(60);
   });
+
+  // Deep links (#parent, #report=..., #pack=...)
+  handleRoute();
+  window.addEventListener('hashchange', handleRoute);
 }
 
 document.addEventListener('DOMContentLoaded', boot);

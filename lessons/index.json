@@ -1,0 +1,8 @@
+{
+  "packs": [
+    { "id": "science-animals", "file": "science-animals.json", "icon": "🔬", "title": "วิทยาศาสตร์: สัตว์และธรรมชาติ", "desc": "วิชาใหม่ — ทายเสียงสัตว์ ธรรมชาติรอบตัว และพูดชื่อสัตว์" },
+    { "id": "math-fun", "file": "math-fun.json", "icon": "🔷", "title": "คณิตคิดสนุก", "desc": "วิชาใหม่ — รูปทรง มากกว่า-น้อยกว่า และลำดับตัวเลข" },
+    { "id": "thai-more-words", "file": "thai-more-words.json", "icon": "📗", "title": "ภาษาไทย: คำใหม่เพิ่มเติม", "desc": "เพิ่มคำผสมสระ (ือ เ-า -ัว เ-ือ) และคำอ่านออกเสียงอีก 15 คำ" },
+    { "id": "english-more", "file": "english-more.json", "icon": "🎈", "title": "English: ภาพระบายสีและคำศัพท์", "desc": "เพิ่มภาพระบายสี 5 ภาพ และวิชาใหม่ English Words (สี ตัวเลข)" }
+  ]
+}

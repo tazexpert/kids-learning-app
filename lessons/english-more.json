@@ -1,0 +1,88 @@
+{
+  "format": "kids-learning-pack",
+  "version": 1,
+  "id": "english-more",
+  "title": "English: ภาพระบายสีและคำศัพท์",
+  "author": "หนูน้อยเรียนสนุก",
+  "lessons": [
+    {
+      "subject": "eng",
+      "type": "color",
+      "items": [
+        {
+          "id": "heart", "word": "HEART", "th": "หัวใจ", "e": "❤️",
+          "svg": "<path d='M500 850 C200 650 110 450 210 310 C310 190 460 240 500 350 C540 240 690 190 790 310 C890 450 800 650 500 850 Z'/><path d='M300 380 Q330 320 390 310'/>"
+        },
+        {
+          "id": "moon", "word": "MOON", "th": "ดวงจันทร์", "e": "🌙",
+          "svg": "<path d='M620 140 A370 370 0 1 0 870 700 A290 290 0 1 1 620 140 Z'/><circle cx='430' cy='560' r='38'/><circle cx='560' cy='740' r='26'/><polygon points='800,170 822,230 885,232 835,270 853,330 800,295 747,330 765,270 715,232 778,230'/>"
+        },
+        {
+          "id": "kite", "word": "KITE", "th": "ว่าว", "e": "🪁",
+          "svg": "<polygon points='500,80 770,400 500,760 230,400'/><line x1='500' y1='80' x2='500' y2='760'/><line x1='230' y1='400' x2='770' y2='400'/><path d='M500 760 Q440 820 500 870 Q560 920 500 970'/><polygon points='470,830 430,800 430,860'/><polygon points='530,920 570,890 570,950'/>"
+        },
+        {
+          "id": "cup", "word": "CUP", "th": "ถ้วย", "e": "☕",
+          "svg": "<ellipse cx='500' cy='860' rx='340' ry='55'/><path data-front='1' d='M250 360 L750 360 L690 800 Q680 850 630 850 L370 850 Q320 850 310 800 Z'/><path d='M738 440 C890 440 890 660 708 660'/><path d='M420 300 Q380 250 420 200 Q460 150 420 100'/><path d='M560 300 Q520 250 560 200 Q600 150 560 100'/><line x1='285' y1='470' x2='715' y2='470'/>"
+        },
+        {
+          "id": "umbrella", "word": "UMBRELLA", "th": "ร่ม", "e": "☂️",
+          "svg": "<path d='M110 520 Q500 30 890 520 Q825 470 760 520 Q695 470 630 520 Q565 470 500 520 Q435 470 370 520 Q305 470 240 520 Q175 470 110 520 Z'/><path d='M500 520 L500 840 Q500 910 440 910 Q380 910 380 850'/><path d='M500 110 Q420 300 370 520'/><path d='M500 110 Q580 300 630 520'/><line x1='500' y1='70' x2='500' y2='112'/>"
+        }
+      ]
+    }
+  ],
+  "subjects": [
+    {
+      "id": "english-words",
+      "name": "English Words",
+      "icon": "ABC",
+      "color": "#ef476f",
+      "desc": "สี ตัวเลข คำศัพท์",
+      "activities": [
+        {
+          "id": "colors",
+          "type": "speak",
+          "title": "Colors",
+          "lang": "en-US",
+          "items": [
+            { "w": "red", "e": "🔴", "th": "สีแดง" },
+            { "w": "blue", "e": "🔵", "th": "สีน้ำเงิน" },
+            { "w": "green", "e": "🟢", "th": "สีเขียว" },
+            { "w": "yellow", "e": "🟡", "th": "สีเหลือง" },
+            { "w": "orange", "e": "🟠", "th": "สีส้ม" },
+            { "w": "purple", "e": "🟣", "th": "สีม่วง" },
+            { "w": "black", "e": "⚫", "th": "สีดำ" },
+            { "w": "white", "e": "⚪", "th": "สีขาว" }
+          ]
+        },
+        {
+          "id": "numbers",
+          "type": "speak",
+          "title": "Numbers",
+          "lang": "en-US",
+          "items": [
+            { "w": "one", "e": "1️⃣", "th": "หนึ่ง" },
+            { "w": "two", "e": "2️⃣", "th": "สอง" },
+            { "w": "three", "e": "3️⃣", "th": "สาม" },
+            { "w": "four", "e": "4️⃣", "th": "สี่" },
+            { "w": "five", "e": "5️⃣", "th": "ห้า" }
+          ]
+        },
+        {
+          "id": "which-one",
+          "type": "quiz",
+          "title": "Which one?",
+          "lang": "en-US",
+          "items": [
+            { "q": "Which one is red?", "choices": ["🔵", "🔴", "🟢"], "answer": 1 },
+            { "q": "Which one is yellow?", "choices": ["🟡", "🟣", "⚫"], "answer": 0 },
+            { "q": "Which one is a cat?", "choices": ["🐶", "🐟", "🐱"], "answer": 2 },
+            { "q": "Which one is a car?", "choices": ["🚗", "🏠", "🌳"], "answer": 0 },
+            { "q": "Which one is three?", "choices": ["2️⃣", "3️⃣", "5️⃣"], "answer": 1 }
+          ]
+        }
+      ]
+    }
+  ]
+}
