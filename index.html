@@ -131,6 +131,15 @@ main{position:relative; flex:1 1 auto; min-height:0;}
 .subject-card.thai{background:linear-gradient(160deg,#4fdccb,var(--thai));}
 .subject-card.eng{background:linear-gradient(160deg,#b29cff,var(--eng));}
 .s-emoji{font-size:clamp(70px,10vw,110px); filter:drop-shadow(0 6px 0 rgba(0,0,0,.12));}
+.txt-icon{
+  display:inline-flex; align-items:center; justify-content:center; vertical-align:middle;
+  font-size:.42em; font-weight:900; line-height:1; letter-spacing:.02em;
+  padding:.28em .32em .34em; border-radius:.28em;
+  background:linear-gradient(180deg,#ffffff,#e9fbf8); color:var(--thai-d);
+  border:.08em solid var(--thai); box-shadow:0 .08em 0 var(--thai-d);
+}
+#title .txt-icon{font-size:.8em; padding:.12em .3em .18em; border-width:2px; box-shadow:0 2px 0 var(--thai-d);}
+.splash-subjects .txt-icon{font-size:.6em;}
 .s-name{font-size:clamp(32px,4.2vw,46px); font-weight:900;}
 .s-desc{font-size:clamp(18px,2.3vw,24px); opacity:.95;}
 .s-prog{margin-top:6px; background:rgba(255,255,255,.28); padding:6px 16px; border-radius:999px; font-size:20px; font-weight:700;}
@@ -382,7 +391,7 @@ main{position:relative; flex:1 1 auto; min-height:0;}
   <div class="mascot">🦉</div>
   <h2>หนูน้อยเรียนสนุก</h2>
   <p>มาเรียนเลข ภาษาไทย และภาษาอังกฤษกับน้องฮูกกันนะ!</p>
-  <div class="splash-subjects"><span>🔢</span><span>🔤</span><span>🎨</span></div>
+  <div class="splash-subjects"><span>🔢</span><span class="txt-icon">กขค</span><span>🔤</span></div>
   <button id="startBtn">▶ เริ่มเรียนกันเลย!</button>
   <div class="install-tip hidden" id="installTip">💡 ผู้ปกครอง: แตะปุ่ม <b>แชร์ ⬆️</b> แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b> เพื่อเล่นแบบเต็มจอ</div>
 </div>
@@ -405,11 +414,11 @@ main{position:relative; flex:1 1 auto; min-height:0;}
           <div class="s-text"><div class="s-name">คณิตศาสตร์</div><div class="s-desc">นับเลข บวก ลบ</div><div class="s-prog" id="progMath">⭐ 0</div></div>
         </button>
         <button class="subject-card thai" data-go="thai">
-          <div class="s-emoji">🔤</div>
+          <div class="s-emoji"><span class="txt-icon">กขค</span></div>
           <div class="s-text"><div class="s-name">ภาษาไทย</div><div class="s-desc">ผสมคำ อ่านออกเสียง</div><div class="s-prog" id="progThai">⭐ 0</div></div>
         </button>
         <button class="subject-card eng" data-go="eng">
-          <div class="s-emoji">🎨</div>
+          <div class="s-emoji">🔤</div>
           <div class="s-text"><div class="s-name">English</div><div class="s-desc">ระบายสี คำศัพท์</div><div class="s-prog" id="progEng">⭐ 0</div></div>
         </button>
       </div>
@@ -2412,13 +2421,13 @@ function openSettings() {
  * ===================================================================== */
 const Screens = {
   current: 'home',
-  titles: { home: 'หนูน้อยเรียนสนุก', math: '🔢 คณิตศาสตร์', thai: '🔤 ภาษาไทย', eng: '🎨 English ระบายสี' },
+  titles: { home: 'หนูน้อยเรียนสนุก', math: '🔢 คณิตศาสตร์', thai: '<span class="txt-icon">กขค</span> ภาษาไทย', eng: '🔤 English ระบายสี' },
   show(name) {
     Listener.stop();
     TTS.stop();
     this.current = name;
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + name));
-    $('#title').textContent = this.titles[name];
+    $('#title').innerHTML = this.titles[name];
     $('#btnHome').classList.toggle('invisible', name === 'home');
     $('#btnSettings').classList.toggle('invisible', name !== 'home');
     if (name === 'math') MathGame.enter();
