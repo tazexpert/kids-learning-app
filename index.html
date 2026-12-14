@@ -222,8 +222,8 @@ main{position:relative; flex:1 1 auto; min-height:0;}
 .write-area{flex:1; display:flex; gap:12px; min-height:0;}
 .pad-wrap{flex:1; display:flex; flex-direction:column; gap:8px; padding:10px; min-width:0;}
 .pad-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-.pad-tools .lbl{font-size:20px; font-weight:800; flex:1; white-space:nowrap;}
-.pen-dot{width:40px; height:40px; border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 3px #ddd;}
+.pad-tools .lbl{font-size:20px; font-weight:800; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pen-dot{width:34px; height:34px; flex:0 0 auto; border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 3px #ddd;}
 .pen-dot.active{box-shadow:0 0 0 4px var(--ink);}
 .small-btn{padding:8px 14px; border-radius:14px; background:#f1edff; font-size:18px; font-weight:800; min-height:44px;}
 #padCanvas{
@@ -232,7 +232,18 @@ main{position:relative; flex:1 1 auto; min-height:0;}
   background-image:linear-gradient(#e9e3ff 2px,transparent 2px);
   background-size:100% 56px; border:3px solid #eee6ff;
 }
-.numpad-wrap{width:clamp(200px,22vw,270px); display:flex; flex-direction:column; gap:8px; padding:10px;}
+.pad-actions{display:flex; gap:8px; align-items:stretch;}
+.pad-actions .small-btn{flex:0 0 auto; min-height:56px; min-width:56px; font-size:24px;}
+.math-layout.writing{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);}
+@media (orientation:portrait){ .math-layout.writing{grid-template-columns:1fr; grid-template-rows:minmax(0,.8fr) minmax(0,1.3fr);} }
+.write-area > *{min-width:0;}
+.math-layout.writing .question{font-size:clamp(38px,4.6vw,72px); letter-spacing:0;}
+.math-layout.writing .round-btn{width:56px; height:56px; font-size:28px;}
+.math-left{min-width:0;}
+.send-btn{flex:1; min-height:56px; border-radius:18px; background:linear-gradient(180deg,#5ee49a,var(--ok)); color:#fff; font-size:clamp(20px,2.4vw,26px); font-weight:900; box-shadow:0 6px 0 #1e8c57;}
+.send-btn:disabled{opacity:.6;}
+.read-label{font-size:15px; font-weight:800; color:var(--muted); text-align:center; min-height:18px;}
+.numpad-wrap{width:clamp(180px,20vw,250px); display:flex; flex-direction:column; gap:8px; padding:10px;}
 .answer-display{
   height:clamp(64px,10vh,90px); border-radius:18px; background:#fff7e6; border:4px dashed var(--math);
   font-size:clamp(46px,6vw,64px); font-weight:900; display:flex; align-items:center; justify-content:center; flex:0 0 auto;
@@ -422,7 +433,7 @@ main{position:relative; flex:1 1 auto; min-height:0;}
           <button class="chip" data-v="write">✏️ เขียนตอบ</button>
         </div>
       </div>
-      <div class="math-layout">
+      <div class="math-layout" id="mathLayout">
         <div class="math-left card">
           <div class="q-row">
             <div class="question" id="mathQ"></div>
@@ -436,15 +447,20 @@ main{position:relative; flex:1 1 auto; min-height:0;}
           <div class="write-area hidden" id="mathWrite">
             <div class="pad-wrap card">
               <div class="pad-tools">
-                <span class="lbl">✏️ กระดาษทด</span>
+                <span class="lbl">✏️ เขียนคำตอบตรงนี้</span>
                 <button class="pen-dot active" data-color="#1d3557" style="background:#1d3557" aria-label="ปากกาสีน้ำเงินเข้ม"></button>
                 <button class="pen-dot" data-color="#e63946" style="background:#e63946" aria-label="ปากกาสีแดง"></button>
                 <button class="pen-dot" data-color="#2a9d8f" style="background:#2a9d8f" aria-label="ปากกาสีเขียว"></button>
-                <button class="small-btn" id="padClear">🧽 ลบ</button>
               </div>
               <canvas id="padCanvas"></canvas>
+              <div class="pad-actions">
+                <button class="small-btn" id="padUndo" aria-label="ลบเส้นล่าสุด">↩️</button>
+                <button class="small-btn" id="padClear" aria-label="ลบทั้งหมด">🧽</button>
+                <button class="send-btn" id="padCheck">✅ ส่งคำตอบ</button>
+              </div>
             </div>
             <div class="numpad-wrap card">
+              <div class="read-label" id="readLabel">หรือกดตัวเลข</div>
               <div class="answer-display" id="ansDisplay"></div>
               <div class="numpad" id="numpad"></div>
             </div>
@@ -1024,21 +1040,35 @@ function bindPointerDraw(canvas, h) {
  * Math scratchpad
  * ===================================================================== */
 const Pad = {
-  cv: null, ctx: null, color: '#1d3557', dpr: 1, last: null,
+  cv: null, ctx: null, color: '#1d3557', dpr: 1, cssW: 0, cssH: 0,
+  strokes: [], cur: null, onChange: null,
   init() {
     this.cv = $('#padCanvas');
     this.ctx = this.cv.getContext('2d');
     bindPointerDraw(this.cv, {
       toLocal: (e, r) => ({ x: e.clientX - r.left, y: e.clientY - r.top }),
-      down: (p, e) => { this.last = p; this.dot(p, e); },
-      move: (p, e) => { if (this.last) this.seg(this.last, p, e); this.last = p; },
-      up: () => { this.last = null; }
+      down: (p, e) => {
+        // Every stroke is recorded so the handwriting can be read later.
+        this.cur = { color: this.color, pts: [{ x: p.x, y: p.y, w: this.width(e) }] };
+        this.strokes.push(this.cur);
+        this.dot(this.cur.pts[0], this.color);
+      },
+      move: (p, e) => {
+        if (!this.cur) return;
+        const pts = this.cur.pts, last = pts[pts.length - 1];
+        if (Math.hypot(p.x - last.x, p.y - last.y) < 1) return;
+        const q = { x: p.x, y: p.y, w: this.width(e) };
+        pts.push(q);
+        this.seg(last, q, this.cur.color);
+      },
+      up: () => { this.cur = null; this.onChange && this.onChange(); }
     });
     $$('.pen-dot').forEach(b => b.addEventListener('click', () => {
       $$('.pen-dot').forEach(x => x.classList.toggle('active', x === b));
       this.color = b.dataset.color; Sfx.pop();
     }));
     $('#padClear').addEventListener('click', () => { this.clear(); Sfx.pop(); });
+    $('#padUndo').addEventListener('click', () => { this.strokes.pop(); this.redraw(); Sfx.pop(); this.onChange && this.onChange(); });
     if ('ResizeObserver' in window) new ResizeObserver(() => this.resize()).observe(this.cv);
     else window.addEventListener('resize', () => this.resize());
   },
@@ -1048,43 +1078,224 @@ const Pad = {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (w === this.cv.width && h === this.cv.height) return;
-    // Preserve the child's scribbles across rotation.
-    let copy = null;
-    if (this.cv.width > 2) {
-      copy = document.createElement('canvas');
-      copy.width = this.cv.width; copy.height = this.cv.height;
-      copy.getContext('2d').drawImage(this.cv, 0, 0);
+    // Keep the child's writing across rotation by rescaling the recorded strokes.
+    if (this.cssW > 0 && this.cssH > 0) {
+      const sx = r.width / this.cssW, sy = r.height / this.cssH;
+      this.strokes.forEach(s => s.pts.forEach(p => { p.x *= sx; p.y *= sy; }));
     }
+    this.cssW = r.width; this.cssH = r.height;
     this.dpr = dpr;
     this.cv.width = w; this.cv.height = h;
-    if (copy) this.ctx.drawImage(copy, 0, 0);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.redraw();
   },
   width(e) {
-    const base = 7;
+    const base = 8;
     return (e && e.pointerType === 'pen' && e.pressure > 0) ? base * (0.5 + e.pressure) : base;
   },
-  seg(a, b, e) {
+  seg(a, b, color) {
     const c = this.ctx;
-    c.strokeStyle = this.color; c.lineWidth = this.width(e); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = color; c.lineWidth = b.w; c.lineCap = 'round'; c.lineJoin = 'round';
     c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
   },
-  dot(p, e) {
+  dot(p, color) {
     const c = this.ctx;
-    c.fillStyle = this.color;
-    c.beginPath(); c.arc(p.x, p.y, this.width(e) / 2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = color;
+    c.beginPath(); c.arc(p.x, p.y, p.w / 2, 0, Math.PI * 2); c.fill();
   },
-  clear() {
+  wipe() {
     const c = this.ctx;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height); c.restore();
-  }
+  },
+  redraw() {
+    this.wipe();
+    for (const s of this.strokes) {
+      this.dot(s.pts[0], s.color);
+      for (let i = 1; i < s.pts.length; i++) this.seg(s.pts[i - 1], s.pts[i], s.color);
+    }
+  },
+  hasInk() { return this.strokes.length > 0; },
+  clear() { this.strokes = []; this.cur = null; this.wipe(); this.onChange && this.onChange(); }
 };
+
+/* =====================================================================
+ * Handwritten digit reader (on-device, no network)
+ * Uses the $P point-cloud recognizer (Vatavu, Anthony & Wobbrock) with
+ * built-in stroke templates for 0-9, plus left-to-right segmentation so
+ * multi-digit answers such as "12" or "35" can be read.
+ * ===================================================================== */
+const DigitReader = (() => {
+  const N = 32;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  // Flatten strokes into one point list tagged with a stroke id.
+  function toPoints(strokes) {
+    const pts = [];
+    strokes.forEach((s, id) => s.forEach(p => pts.push({ x: p.x, y: p.y, id })));
+    return pts;
+  }
+  function pathLength(pts) {
+    let d = 0;
+    for (let i = 1; i < pts.length; i++) if (pts[i].id === pts[i - 1].id) d += dist(pts[i - 1], pts[i]);
+    return d;
+  }
+  function resample(input, n) {
+    const pts = input.map(p => ({ ...p }));
+    const I = pathLength(pts) / (n - 1);
+    const out = [{ ...pts[0] }];
+    if (I <= 0) { while (out.length < n) out.push({ ...pts[0] }); return out; }
+    let D = 0;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].id !== pts[i - 1].id) continue;
+      const d = dist(pts[i - 1], pts[i]);
+      if (D + d >= I && d > 0) {
+        const t = (I - D) / d;
+        const q = { x: pts[i - 1].x + t * (pts[i].x - pts[i - 1].x), y: pts[i - 1].y + t * (pts[i].y - pts[i - 1].y), id: pts[i].id };
+        out.push(q);
+        pts.splice(i, 0, q);
+        D = 0;
+      } else D += d;
+    }
+    while (out.length < n) out.push({ ...pts[pts.length - 1] });
+    return out.slice(0, n);
+  }
+  // Scale uniformly (keeps a thin "1" thin) and move the centroid to the origin.
+  function normalize(strokes) {
+    let pts = resample(toPoints(strokes), N);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    pts.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+    const size = Math.max(maxX - minX, maxY - minY) || 1;
+    pts = pts.map(p => ({ x: (p.x - minX) / size, y: (p.y - minY) / size, id: p.id }));
+    const cx = pts.reduce((s, p) => s + p.x, 0) / N, cy = pts.reduce((s, p) => s + p.y, 0) / N;
+    return pts.map(p => ({ x: p.x - cx, y: p.y - cy }));
+  }
+  function cloudDistance(a, b, start) {
+    const matched = new Array(N).fill(false);
+    let sum = 0, i = start;
+    do {
+      let min = Infinity, idx = -1;
+      for (let j = 0; j < N; j++) if (!matched[j]) { const d = dist(a[i], b[j]); if (d < min) { min = d; idx = j; } }
+      matched[idx] = true;
+      sum += (1 - ((i - start + N) % N) / N) * min;
+      i = (i + 1) % N;
+    } while (i !== start);
+    return sum;
+  }
+  function greedyMatch(a, b) {
+    const step = Math.floor(Math.pow(N, 0.5));
+    let min = Infinity;
+    for (let i = 0; i < N; i += step) min = Math.min(min, cloudDistance(a, b, i), cloudDistance(b, a, i));
+    return min;
+  }
+
+  // ---- Built-in templates (coordinates in a ~70x100 box, y grows downward) ----
+  const arc = (cx, cy, rx, ry, a0, a1, steps = 18) => {
+    const o = [];
+    for (let i = 0; i <= steps; i++) { const a = (a0 + (a1 - a0) * i / steps) * Math.PI / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+    return o;
+  };
+  const eight = () => { const o = []; for (let i = 0; i <= 32; i++) { const t = 2 * Math.PI * i / 32; o.push([35 + 30 * Math.sin(2 * t), 50 - 48 * Math.cos(t)]); } return o; };
+  const RAW = {
+    '0': [[arc(35, 50, 32, 48, -90, 270, 28)], [arc(42, 50, 42, 48, -90, 270, 28)], [arc(28, 50, 22, 48, -100, 260, 28)]],
+    '1': [[[[30, 0], [30, 100]]], [[[8, 25], [35, 0], [35, 100]]], [[[8, 25], [35, 0], [35, 100]], [[8, 100], [62, 100]]], [[[40, 0], [26, 100]]]],
+    '2': [[[...arc(35, 30, 30, 28, 180, 400, 16), [3, 100], [72, 100]]],
+          [[...arc(35, 32, 32, 30, 200, 390, 16), [0, 100], [70, 100]]],
+          [[...arc(35, 28, 30, 26, 190, 370, 14), [62, 45], [5, 100], [70, 98]]]],
+    '3': [[[...arc(33, 25, 30, 25, 200, 450, 16), ...arc(33, 75, 32, 25, 270, 520, 16)]],
+          [[[5, 0], [65, 0], [30, 42], ...arc(33, 72, 32, 28, 250, 520, 16)]],
+          [[...arc(33, 25, 28, 25, 190, 440, 14), ...arc(33, 75, 34, 25, 280, 530, 14)]]],
+    '4': [[[[60, 0], [0, 65], [80, 65]], [[60, 0], [60, 100]]],
+          [[[10, 0], [5, 60], [80, 60]], [[60, 10], [60, 100]]],
+          [[[55, 0], [0, 65], [80, 65]], [[58, 30], [58, 100]]]],
+    '5': [[[[15, 0], [10, 45], ...arc(35, 68, 32, 30, 235, 520, 16)], [[15, 0], [70, 0]]],
+          [[[70, 0], [15, 0], [10, 45], ...arc(35, 68, 32, 30, 235, 520, 16)]],
+          [[[12, 2], [8, 42], ...arc(32, 68, 30, 30, 230, 500, 16)], [[14, 2], [66, 4]]]],
+    '6': [[[[60, 0], [35, 12], [17, 35], [10, 65], ...arc(38, 72, 28, 27, 180, -180, 22)]],
+          [[[55, 0], [25, 25], [8, 60], ...arc(37, 72, 29, 27, 180, -170, 22)]],
+          [[[50, 0], [20, 40], ...arc(35, 74, 25, 25, 200, -150, 22)]]],
+    '7': [[[[0, 0], [70, 0], [25, 100]]], [[[0, 0], [70, 0], [25, 100]], [[20, 50], [65, 50]]], [[[0, 5], [68, 0], [45, 50], [35, 100]]]],
+    '8': [[eight()], [arc(35, 25, 22, 24, -90, 270, 18), arc(35, 72, 30, 27, -90, 270, 18)]],
+    '9': [[arc(35, 28, 28, 27, 0, 360, 22), [[63, 28], [60, 100]]],
+          [[...arc(35, 28, 28, 27, 0, -360, 22), [60, 100]]],
+          [[...arc(35, 28, 28, 27, 0, -360, 22), [62, 70], [50, 98], [25, 95]]]]
+  };
+  const TEMPLATES = [];
+  for (const d in RAW) RAW[d].forEach(strokes => {
+    TEMPLATES.push({ d, cloud: normalize(strokes.map(s => s.map(([x, y]) => ({ x, y })))) });
+  });
+
+  // Best score per digit, sorted (lower = more similar).
+  function classify(strokes) {
+    const cloud = normalize(strokes);
+    const best = {};
+    for (const t of TEMPLATES) { const s = greedyMatch(cloud, t.cloud); if (!(t.d in best) || s < best[t.d]) best[t.d] = s; }
+    return Object.keys(best).map(d => ({ d, score: best[d] })).sort((a, b) => a.score - b.score);
+  }
+
+  // True when two stroke groups touch (e.g. the stem of a 9 or the bar of a 5).
+  function touching(a, b, maxGap) {
+    for (const s1 of a.strokes) for (const p of s1) for (const s2 of b.strokes) for (const q of s2) {
+      if (Math.abs(p.x - q.x) < maxGap && Math.abs(p.y - q.y) < maxGap) return true;
+    }
+    return false;
+  }
+  // Group strokes into digits from left to right by horizontal overlap.
+  function segment(strokes) {
+    const items = strokes.filter(s => s.length).map(s => {
+      const xs = s.map(p => p.x), ys = s.map(p => p.y);
+      return { s, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+    });
+    if (!items.length) return [];
+    const H = Math.max(...items.map(i => i.maxY)) - Math.min(...items.map(i => i.minY)) || 1;
+    const tol = 0.06 * H;
+    let groups = items.map(i => ({ ...i, strokes: [i.s] }));
+    let merged = true;
+    while (merged) {
+      merged = false;
+      groups.sort((a, b) => a.minX - b.minX);
+      outer: for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+        const a = groups[i], b = groups[j];
+        const overlap = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+        const ca = (a.minX + a.maxX) / 2, cb = (b.minX + b.maxX) / 2;
+        const centerInside = (cb >= a.minX - tol && cb <= a.maxX + tol) || (ca >= b.minX - tol && ca <= b.maxX + tol);
+        if (overlap >= -tol && (centerInside || touching(a, b, 0.1 * H))) {
+          groups[i] = { minX: Math.min(a.minX, b.minX), maxX: Math.max(a.maxX, b.maxX), minY: Math.min(a.minY, b.minY), maxY: Math.max(a.maxY, b.maxY), strokes: a.strokes.concat(b.strokes) };
+          groups.splice(j, 1);
+          merged = true;
+          break outer;
+        }
+      }
+    }
+    // Drop tiny specks (accidental dots)
+    return groups.filter(g => Math.max(g.maxX - g.minX, g.maxY - g.minY) >= 0.18 * H).sort((a, b) => a.minX - b.minX);
+  }
+
+  /* Read the written number. `expected` (optional) lets very close calls go
+   * the child's way, since a 5-year-old's digits are often wobbly. */
+  const MAX_SCORE = 2.8; // above this the shape does not look like any digit
+  function read(strokes, expected) {
+    const groups = segment(strokes);
+    if (!groups.length) return null;
+    const ranked = groups.map(g => classify(g.strokes));
+    let text = ranked.map(r => r[0].d).join('');
+    const confident = ranked.every(r => r[0].score <= MAX_SCORE);
+    if (expected && expected.length === ranked.length && text !== expected) {
+      const close = ranked.every((r, i) => {
+        const e = r.find(x => x.d === expected[i]);
+        return e && e.score <= r[0].score * 1.15 + 0.15;
+      });
+      if (close) text = expected;
+    }
+    return { text, confident, digits: ranked.length, scores: ranked.map(r => r.slice(0, 3)) };
+  }
+  return { read, classify, segment, RAW };
+})();
 
 /* =====================================================================
  * MATH module
  * ===================================================================== */
 const MathGame = {
-  q: null, wrongs: 0, locked: false, typed: '', countN: 0, lastKey: '',
+  q: null, wrongs: 0, locked: false, typed: '', fromPad: false, countN: 0, lastKey: '',
   LEVELS: { 1: { max: 10 }, 2: { max: 20 }, 3: { max: 50 } },
   EMOJIS: ['🍎', '🍓', '🐥', '🐟', '⭐', '🎈', '🍪', '🚗', '🐶', '🌸', '🦋', '🍌', '🐞', '🧁', '🐸', '🍉'],
 
@@ -1106,6 +1317,11 @@ const MathGame = {
       np.appendChild(b);
     });
     Pad.init();
+    $('#padCheck').addEventListener('click', () => this.submitWritten());
+    Pad.onChange = () => {
+      // New writing replaces an earlier reading shown in the display
+      if (!this.locked && this.fromPad) { this.typed = ''; this.fromPad = false; this.renderDisplay(); }
+    };
   },
   bindChips(sel, current, onChange) {
     const btns = $$(sel + ' .chip');
@@ -1127,6 +1343,7 @@ const MathGame = {
     const write = Store.data.settings.mathMode === 'write';
     $('#mathChoices').classList.toggle('hidden', write);
     $('#mathWrite').classList.toggle('hidden', !write);
+    $('#mathLayout').classList.toggle('writing', write);
     if (write) requestAnimationFrame(() => Pad.resize());
   },
 
@@ -1156,7 +1373,7 @@ const MathGame = {
   },
   next() {
     this.q = this.gen();
-    this.wrongs = 0; this.locked = false; this.typed = ''; this.countN = 0;
+    this.wrongs = 0; this.locked = false; this.typed = ''; this.fromPad = false; this.countN = 0;
     Pad.clear();
     this.render();
   },
@@ -1271,42 +1488,75 @@ const MathGame = {
     const d = $('#ansDisplay');
     d.textContent = this.typed || '';
     d.classList.remove('ok');
+    $('#readLabel').textContent = this.fromPad && this.typed ? '👀 หนูเขียนว่า' : 'หรือกดตัวเลข';
+  },
+  /* Read the handwriting on the pad, show + say what was read, then check it. */
+  submitWritten() {
+    if (this.locked) return;
+    if (!Pad.hasInk()) {
+      if (this.typed) { this.check(Number(this.typed), $('#ansDisplay')); return; }
+      showBubble('✏️', 'เขียนคำตอบก่อนนะ');
+      TTS.speak('เขียนตัวเลขคำตอบ ลงในกระดาษก่อนนะ', 'th-TH');
+      return;
+    }
+    Sfx.pop();
+    const res = DigitReader.read(Pad.strokes.map(st => st.pts), String(this.q.ans));
+    if (!res || !res.confident || res.digits > 2) {
+      const msg = res && res.digits > 2 ? 'เขียนแค่ตัวเลขคำตอบนะ' : 'ยังอ่านไม่ค่อยออกเลย';
+      showBubble('🤔', msg);
+      TTS.speak(`${msg} ลองลบแล้วเขียนตัวเลขใหม่ ให้ใหญ่ๆ ชัดๆ นะ`, 'th-TH');
+      $('#mathHint').textContent = '💡 เขียนตัวเลขใหญ่ๆ และเว้นช่องระหว่างตัวเลขนิดนึงนะ';
+      return;
+    }
+    this.typed = res.text;
+    this.fromPad = true;
+    this.renderDisplay();
+    this.check(Number(res.text), $('#ansDisplay'), true);
   },
   key(k) {
     if (this.locked) return;
     Sfx.pop();
     if (k === 'del') { this.typed = this.typed.slice(0, -1); this.renderDisplay(); return; }
     if (k === 'ok') {
-      if (!this.typed) { showBubble('✏️', 'กดตัวเลขก่อนนะ'); TTS.speak('กดตัวเลขคำตอบก่อนนะ'); return; }
+      if (!this.typed && Pad.hasInk()) { this.submitWritten(); return; }
+      if (!this.typed) { showBubble('✏️', 'เขียนหรือกดตัวเลขก่อนนะ'); TTS.speak('เขียนคำตอบ หรือกดตัวเลขก่อนนะ'); return; }
       this.check(Number(this.typed), $('#ansDisplay'));
       return;
     }
+    this.fromPad = false;
     if (this.typed.length >= 2) this.typed = this.typed.slice(1);
     this.typed = (this.typed === '0' ? '' : this.typed) + k;
     this.renderDisplay();
     TTS.speak(this.typed, 'th-TH', { rate: 1 });
   },
-  check(val, el) {
+  check(val, el, fromPad) {
     if (this.locked) return;
     const { a, b, ans } = this.q;
+    const readOut = fromPad ? `หนูเขียนว่า ${val} ` : '';
     if (val === ans) {
       this.locked = true;
       el.classList.add(el.id === 'ansDisplay' ? 'ok' : 'correct');
       const qm = $('#qmark'); if (qm) { qm.textContent = ans; qm.classList.add('solved'); }
       awardStar('math');
       showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
-      TTS.speak(`${pick(PRAISE_TH)} ${a} ${this.opWord()} ${b} เท่ากับ ${ans}`, 'th-TH');
+      TTS.speak(`${readOut}${pick(PRAISE_TH)} ${a} ${this.opWord()} ${b} เท่ากับ ${ans}`, 'th-TH');
       setTimeout(() => { this.next(); setTimeout(() => this.speakQuestion(), 300); }, 3200);
     } else {
       this.wrongs++;
       Sfx.wrong();
       if (el.id === 'ansDisplay') {
         el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-        this.typed = ''; setTimeout(() => this.renderDisplay(), 450);
+        // Keep the reading visible for a moment, then let the child write again
+        setTimeout(() => {
+          if (this.locked) return;
+          this.typed = '';
+          if (fromPad) { Pad.clear(); this.fromPad = false; }
+          this.renderDisplay();
+        }, 1800);
       } else {
         el.classList.add('wrong'); el.disabled = true;
       }
-      TTS.speak(this.wrongs >= 2 ? 'ลองแตะนับรูปทีละอันดูนะ' : pick(ENCOURAGE_TH), 'th-TH');
+      TTS.speak(readOut + (this.wrongs >= 2 ? 'ยังไม่ถูกนะ ลองแตะนับรูปทีละอันดูนะ' : (fromPad ? 'ยังไม่ถูกนะ ลองเขียนใหม่อีกครั้ง' : pick(ENCOURAGE_TH))), 'th-TH');
       if (this.wrongs >= 2) {
         $('#mathHint').textContent = '💡 ลองแตะนับรูปทีละอัน แล้วตอบใหม่นะ';
         const v = $('#mathVisual'); v.classList.remove('pulse'); void v.offsetWidth; v.classList.add('pulse');
