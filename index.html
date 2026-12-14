@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="เรียนสนุก">
+<meta name="application-name" content="หนูน้อยเรียนสนุก">
+<meta name="theme-color" content="#ffd166">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="แอปฝึกคณิตศาสตร์ ภาษาไทย และภาษาอังกฤษ สำหรับเด็กอนุบาล 3">
+<title>หนูน้อยเรียนสนุก</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%89%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="appleIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%89%3C/text%3E%3C/svg%3E">
+<link rel="manifest" id="manifestLink" href="data:application/manifest+json,%7B%7D">
+<style>
+/* ===================== Base & iPad fixes ===================== */
+:root{
+  --bg1:#fff4d1; --bg2:#ffe1ec;
+  --ink:#3a2e5c; --muted:#7b6f99;
+  --math:#ff8a3d; --math-d:#e56b1f;
+  --thai:#16b9a8; --thai-d:#0e8f82;
+  --eng:#8e6cf0;  --eng-d:#6b48d6;
+  --ok:#2bb673; --bad:#ef476f; --gold:#ffc23d;
+  --card:#ffffff; --radius:26px;
+  --shadow:0 8px 0 rgba(58,46,92,.10), 0 14px 30px rgba(58,46,92,.12);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0; padding:0; width:100%; height:100%;
+  overflow:hidden; overscroll-behavior:none;
+  position:fixed; inset:0;
+  font-family:"Sukhumvit Set","Thonburi","Noto Sans Thai","Leelawadee UI",system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-text-size-adjust:100%;
+  touch-action:manipulation;
+}
+button{
+  font-family:inherit; color:inherit; border:none; cursor:pointer;
+  touch-action:manipulation; -webkit-appearance:none; appearance:none;
+}
+button:active{transform:translateY(3px) scale(.98);}
+.hidden{display:none !important;}
+.invisible{visibility:hidden !important;}
+canvas{touch-action:none; -ms-touch-action:none; display:block;}
+
+#app{display:flex; flex-direction:column; height:100vh; height:100dvh; width:100%;}
+
+/* ===================== Top bar ===================== */
+#topbar{
+  display:flex; align-items:center; gap:12px;
+  padding:calc(8px + var(--sat)) calc(16px + var(--sar)) 8px calc(16px + var(--sal));
+  background:rgba(255,255,255,.75);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  box-shadow:0 4px 14px rgba(58,46,92,.08);
+  z-index:5; flex:0 0 auto;
+}
+#title{flex:1; margin:0; font-size:clamp(22px,3vw,32px); font-weight:800; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.icon-btn{
+  width:58px; height:58px; border-radius:18px; font-size:30px;
+  background:#fff; box-shadow:0 5px 0 rgba(58,46,92,.15);
+  display:flex; align-items:center; justify-content:center;
+}
+.star-count{
+  display:flex; align-items:center; gap:6px;
+  background:linear-gradient(180deg,#fff3c4,#ffd86b);
+  border-radius:999px; padding:6px 18px 6px 10px;
+  font-size:28px; font-weight:800; box-shadow:0 5px 0 #e9b23a;
+  min-width:110px; justify-content:center;
+}
+.star-count.bump{animation:bump .6s ease;}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.35) rotate(-6deg)}60%{transform:scale(.95)}100%{transform:scale(1)}}
+
+main{position:relative; flex:1 1 auto; min-height:0;}
+.screen{
+  position:absolute; inset:0; display:none; flex-direction:column; gap:12px;
+  padding:12px calc(16px + var(--sar)) calc(12px + var(--sab)) calc(16px + var(--sal));
+}
+.screen.active{display:flex; animation:fadeIn .35s ease;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(12px)}to{opacity:1; transform:none}}
+.card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px;}
+.scroll-y{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;}
+
+/* ===================== Splash ===================== */
+#splash{
+  position:fixed; inset:0; z-index:50;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+  background:radial-gradient(circle at 30% 20%,#fff8e1,#ffd6e5 60%,#d9ccff);
+  text-align:center; padding:24px;
+}
+#splash .mascot{font-size:clamp(110px,18vw,170px); animation:float 2.4s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+#splash h2{margin:0; font-size:clamp(38px,6vw,64px); font-weight:900; color:var(--ink);}
+#splash p{margin:0; font-size:clamp(20px,2.6vw,26px); color:var(--muted);}
+#startBtn{
+  margin-top:10px; font-size:clamp(30px,4.5vw,44px); font-weight:900; color:#fff;
+  padding:22px 56px; border-radius:999px;
+  background:linear-gradient(180deg,#ff9f5a,#ff6b6b);
+  box-shadow:0 10px 0 #d44c4c, 0 18px 30px rgba(212,76,76,.35);
+  animation:pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.install-tip{
+  margin-top:8px; background:rgba(255,255,255,.8); border-radius:18px; padding:10px 18px;
+  font-size:18px; color:var(--ink); max-width:560px;
+}
+.splash-subjects{display:flex; gap:14px; font-size:44px;}
+
+/* ===================== Home ===================== */
+.hello{font-size:clamp(26px,3.6vw,38px); font-weight:800; text-align:center; margin-top:6px;}
+.subject-grid{
+  flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(14px,2.4vw,28px);
+  align-items:stretch; padding:8px 4px 4px; min-height:0;
+}
+@media (orientation:portrait){ .subject-grid{grid-template-columns:1fr; grid-auto-rows:1fr;} }
+.subject-card{
+  border-radius:34px; color:#fff; padding:18px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  box-shadow:0 12px 0 rgba(0,0,0,.18), 0 20px 36px rgba(58,46,92,.18);
+  position:relative; overflow:hidden; min-height:0;
+}
+.subject-card::before{content:""; position:absolute; width:260px; height:260px; border-radius:50%; background:rgba(255,255,255,.14); top:-90px; right:-80px;}
+.subject-card.math{background:linear-gradient(160deg,#ffb06b,var(--math));}
+.subject-card.thai{background:linear-gradient(160deg,#4fdccb,var(--thai));}
+.subject-card.eng{background:linear-gradient(160deg,#b29cff,var(--eng));}
+.s-emoji{font-size:clamp(70px,10vw,110px); filter:drop-shadow(0 6px 0 rgba(0,0,0,.12));}
+.s-name{font-size:clamp(32px,4.2vw,46px); font-weight:900;}
+.s-desc{font-size:clamp(18px,2.3vw,24px); opacity:.95;}
+.s-prog{margin-top:6px; background:rgba(255,255,255,.28); padding:6px 16px; border-radius:999px; font-size:20px; font-weight:700;}
+@media (orientation:portrait){
+  .subject-card{flex-direction:row; gap:18px; justify-content:flex-start; padding:18px 30px; text-align:left;}
+  .subject-card .s-text{display:flex; flex-direction:column; align-items:flex-start;}
+}
+.s-text{display:flex; flex-direction:column; align-items:center; gap:4px;}
+
+/* ===================== Chips / Pills ===================== */
+.toolbar{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; flex:0 0 auto;}
+.chip-group{display:flex; background:rgba(255,255,255,.7); border-radius:999px; padding:5px; gap:4px; box-shadow:0 4px 0 rgba(58,46,92,.08);}
+.chip{
+  padding:10px 16px; border-radius:999px; background:transparent;
+  font-size:clamp(16px,1.9vw,20px); font-weight:700; white-space:nowrap; min-height:48px;
+}
+.chip.active{background:var(--accent,var(--math)); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.18);}
+.pill-btn{
+  padding:12px 22px; border-radius:999px; background:#fff; font-size:22px; font-weight:800;
+  box-shadow:0 6px 0 rgba(58,46,92,.15); min-height:56px;
+}
+.pill-btn.primary{background:var(--accent,var(--thai)); color:#fff; box-shadow:0 6px 0 rgba(0,0,0,.2);}
+.round-btn{
+  width:70px; height:70px; border-radius:50%; font-size:34px; background:#fff;
+  box-shadow:0 6px 0 rgba(58,46,92,.15); flex:0 0 auto;
+}
+.row-btns{display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+.big-action{
+  min-width:170px; padding:16px 26px; border-radius:24px; font-size:28px; font-weight:900; color:#fff;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.big-action.hear{background:linear-gradient(180deg,#5cc8ff,#2d9cdb); box-shadow:0 8px 0 #1f78ab;}
+.big-action.mic{background:linear-gradient(180deg,#ff8fab,#ef476f); box-shadow:0 8px 0 #c42f55;}
+.big-action.mic.listening{animation:listen 1s ease-in-out infinite; background:linear-gradient(180deg,#ff5d5d,#d62828);}
+@keyframes listen{0%,100%{box-shadow:0 8px 0 #a51d1d,0 0 0 0 rgba(239,71,111,.6)}50%{box-shadow:0 8px 0 #a51d1d,0 0 0 18px rgba(239,71,111,0)}}
+.mic-status{
+  min-height:56px; font-size:clamp(18px,2.2vw,24px); text-align:center; padding:8px 12px;
+  background:#f6f2ff; border-radius:18px; line-height:1.35;
+}
+.mic-status small{font-size:15px; color:var(--muted); display:block; margin-top:4px;}
+
+/* ===================== Math ===================== */
+#scr-math{--accent:var(--math);}
+.math-layout{flex:1; display:grid; grid-template-columns:1fr 1.15fr; gap:14px; min-height:0;}
+@media (orientation:portrait){ .math-layout{grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) minmax(0,1.1fr);} }
+.math-left{display:flex; flex-direction:column; gap:8px; min-height:0;}
+.q-row{display:flex; align-items:center; justify-content:center; gap:14px; flex:0 0 auto;}
+.question{font-size:clamp(50px,7vw,86px); font-weight:900; letter-spacing:2px; white-space:nowrap;}
+.question .qmark{display:inline-block; min-width:1.2em; text-align:center; color:var(--math); border-bottom:6px dashed var(--math); line-height:1;}
+.question .qmark.solved{color:var(--ok); border-color:var(--ok); animation:bump .6s;}
+.visual{
+  flex:1; min-height:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  align-content:center; gap:8px; overflow:auto; padding:4px; border-radius:20px;
+}
+.visual.pulse{animation:glow 1.2s ease-in-out 3;}
+@keyframes glow{0%,100%{background:transparent}50%{background:#fff1c9}}
+.group{background:#fff7e6; border:3px solid #ffe0a8; border-radius:20px; padding:6px 10px 8px; display:flex; flex-direction:column; align-items:center; gap:4px;}
+.g-num{font-size:26px; font-weight:900; color:var(--math-d);}
+.g-items{display:grid; grid-template-columns:repeat(5,auto); gap:2px 4px; justify-items:center;}
+.g-tens{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:flex-start;}
+.ten-frame{display:grid; grid-template-columns:repeat(5,auto); gap:0 2px; background:#ffe08a; border:3px solid #f4a261; border-radius:12px; padding:2px 4px; position:relative;}
+.ten-frame::after{content:"10"; position:absolute; top:-12px; right:-10px; background:var(--math); color:#fff; font-size:14px; font-weight:900; border-radius:999px; padding:0 6px;}
+.op-sign{font-size:56px; font-weight:900; color:var(--math-d);}
+.item{position:relative; font-size:var(--isz,40px); line-height:1.15; cursor:pointer; display:inline-block;}
+.ten-frame .item{font-size:calc(var(--isz,40px) * .62);}
+.item.crossed .em{opacity:.3;}
+.item.crossed::after{content:"✖"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#e63946; font-size:.85em; font-weight:900;}
+.item.counted::before{
+  content:attr(data-n); position:absolute; top:-4px; right:-6px; z-index:1;
+  background:#2a9d8f; color:#fff; font-size:14px; font-weight:900; min-width:22px; height:22px; border-radius:11px;
+  display:flex; align-items:center; justify-content:center; padding:0 4px; font-family:system-ui,sans-serif;
+}
+.vis-caption{width:100%; text-align:center; font-size:20px; font-weight:700; color:var(--muted);}
+.hint{font-size:clamp(17px,2vw,21px); text-align:center; color:var(--muted); flex:0 0 auto;}
+.math-right{display:flex; flex-direction:column; min-height:0;}
+.choices{flex:1; display:grid; grid-template-columns:1fr 1fr; gap:16px; min-height:0;}
+.choice{
+  border-radius:30px; font-size:clamp(54px,8vw,88px); font-weight:900; color:#fff;
+  box-shadow:0 10px 0 rgba(0,0,0,.2); min-height:90px;
+}
+.choice:nth-child(1){background:linear-gradient(180deg,#ff9a8b,#ff6a88);}
+.choice:nth-child(2){background:linear-gradient(180deg,#7ad7f0,#3fa7d6);}
+.choice:nth-child(3){background:linear-gradient(180deg,#a8e063,#56ab2f);}
+.choice:nth-child(4){background:linear-gradient(180deg,#c3a6ff,#8e6cf0);}
+.choice.wrong{filter:grayscale(1); opacity:.45; animation:shake .45s;}
+.choice.correct{background:linear-gradient(180deg,#5ee49a,var(--ok)) !important; animation:bump .6s; outline:6px solid #fff;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+.shake{animation:shake .45s;}
+.write-area{flex:1; display:flex; gap:12px; min-height:0;}
+.pad-wrap{flex:1; display:flex; flex-direction:column; gap:8px; padding:10px; min-width:0;}
+.pad-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.pad-tools .lbl{font-size:20px; font-weight:800; flex:1; white-space:nowrap;}
+.pen-dot{width:40px; height:40px; border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 3px #ddd;}
+.pen-dot.active{box-shadow:0 0 0 4px var(--ink);}
+.small-btn{padding:8px 14px; border-radius:14px; background:#f1edff; font-size:18px; font-weight:800; min-height:44px;}
+#padCanvas{
+  flex:1; width:100%; min-height:120px; border-radius:18px;
+  background-color:#fffdf5;
+  background-image:linear-gradient(#e9e3ff 2px,transparent 2px);
+  background-size:100% 56px; border:3px solid #eee6ff;
+}
+.numpad-wrap{width:clamp(200px,22vw,270px); display:flex; flex-direction:column; gap:8px; padding:10px;}
+.answer-display{
+  height:clamp(64px,10vh,90px); border-radius:18px; background:#fff7e6; border:4px dashed var(--math);
+  font-size:clamp(46px,6vw,64px); font-weight:900; display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+.answer-display.ok{border-style:solid; border-color:var(--ok); background:#e7fbef; color:var(--ok);}
+.numpad{flex:1; display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; gap:8px; min-height:0;}
+.numpad button{border-radius:18px; background:#fff; font-size:clamp(30px,4vw,42px); font-weight:900; box-shadow:0 6px 0 rgba(58,46,92,.15); border:3px solid #f1edff; min-height:48px;}
+.numpad .k-ok{background:var(--ok); color:#fff; border-color:var(--ok);}
+.numpad .k-del{background:#ffe3e8;}
+
+/* ===================== Thai ===================== */
+#scr-thai{--accent:var(--thai);}
+.tabs{display:flex; justify-content:center; gap:12px; flex:0 0 auto;}
+.tab{padding:12px 28px; border-radius:999px; background:#fff; font-size:clamp(20px,2.4vw,26px); font-weight:800; box-shadow:0 5px 0 rgba(58,46,92,.12); min-height:58px;}
+.tab.active{background:var(--accent); color:#fff; box-shadow:0 5px 0 rgba(0,0,0,.2);}
+.tab-panel{flex:1; display:flex; flex-direction:column; min-height:0;}
+.spell-layout{flex:1; display:grid; grid-template-columns:.8fr 1.7fr; gap:14px; min-height:0;}
+@media (orientation:portrait){ .spell-layout{grid-template-columns:1fr; grid-template-rows:auto 1fr;} }
+.pic-card{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center;}
+@media (orientation:portrait){ .pic-card{flex-direction:row; justify-content:space-around; padding:10px;} .pic-card .big-emoji{font-size:110px;} }
+.big-emoji{font-size:clamp(110px,15vw,170px); line-height:1.1; cursor:pointer; filter:drop-shadow(0 8px 0 rgba(0,0,0,.08));}
+.small-hint{font-size:18px; color:var(--muted);}
+.spell-work{display:flex; flex-direction:column; gap:10px; justify-content:space-around; min-height:0;}
+.equation{display:flex; align-items:center; justify-content:center; gap:clamp(6px,1.4vw,16px); flex-wrap:nowrap;}
+.op{font-size:clamp(40px,5vw,58px); font-weight:900; color:var(--thai-d);}
+.slot{
+  width:clamp(90px,11vw,124px); height:clamp(90px,11vw,124px); border-radius:24px;
+  border:5px dashed #b8ece6; background:#f1fffd;
+  display:flex; align-items:center; justify-content:center; position:relative;
+  font-size:clamp(56px,7vw,80px); font-weight:700; line-height:1;
+}
+.slot .slot-label{position:absolute; bottom:4px; left:0; right:0; text-align:center; font-size:14px; font-weight:700; color:var(--muted);}
+.slot.filled{border-style:solid; border-color:var(--thai); background:#fff;}
+.slot.v-slot{border-color:#ffc6d6; background:#fff5f8;}
+.slot.v-slot.filled{border-color:#ff7aa2; background:#fff;}
+.slot.drop-hover{transform:scale(1.1); box-shadow:0 0 0 6px rgba(22,185,168,.3);}
+.slot.result{width:clamp(130px,16vw,180px); border-color:#ffe08a; background:#fffbea; color:#c9932a;}
+.slot.result.ok{border-style:solid; border-color:var(--ok); background:#e7fbef; color:var(--ok); animation:bump .6s;}
+.slot.result.bad{border-style:solid; border-color:var(--bad); color:var(--bad); animation:shake .45s;}
+.tray-title{font-size:20px; font-weight:800; color:var(--muted); text-align:center;}
+.tray{display:flex; justify-content:center; gap:clamp(10px,1.6vw,18px); flex-wrap:wrap;}
+.tile{
+  width:clamp(76px,9.5vw,104px); height:clamp(76px,9.5vw,104px); border-radius:22px;
+  background:#fff; border:5px solid var(--thai); box-shadow:0 7px 0 var(--thai-d);
+  font-size:clamp(48px,6vw,66px); font-weight:700; line-height:1;
+  display:flex; align-items:center; justify-content:center; touch-action:none; position:relative;
+}
+.tile.v{border-color:#ff7aa2; box-shadow:0 7px 0 #d94f7a;}
+.tile.used{opacity:.35;}
+.tile.glow{animation:tileGlow .8s ease-in-out 3;}
+@keyframes tileGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.15); box-shadow:0 0 0 10px rgba(255,194,61,.7);}}
+.tile.ghost{position:fixed; z-index:60; pointer-events:none; opacity:.92; transform:scale(1.12); margin:0;}
+.read-card{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; gap:10px; min-height:0;}
+.read-word{font-size:clamp(80px,11vw,130px); font-weight:800; line-height:1.15; color:var(--thai-d); cursor:pointer;}
+.nav-row{display:flex; align-items:center; gap:18px;}
+.nav-row .round-btn{font-size:30px;}
+.read-count{font-size:22px; font-weight:800; min-width:120px; text-align:center;}
+
+/* ===================== English ===================== */
+#scr-eng{--accent:var(--eng);}
+.eng-layout{flex:1; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr); gap:14px; min-height:0;}
+@media (orientation:portrait){ .eng-layout{grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto;} }
+.board-wrap{display:flex; align-items:center; justify-content:center; min-height:0; min-width:0;}
+.board{position:relative; background:#fff; border-radius:26px; box-shadow:var(--shadow); overflow:hidden; width:300px; height:300px;}
+.board canvas{position:absolute; inset:0; width:100%; height:100%;}
+#lineCanvas{pointer-events:none;}
+.eng-panel{display:flex; flex-direction:column; gap:12px; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:2px 4px 6px;}
+@media (orientation:portrait){
+  .eng-panel{display:grid; grid-template-columns:1fr 1fr; overflow:visible;}
+  .eng-panel .pic-strip{grid-column:1 / -1;}
+}
+.pic-strip{display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:4px 2px 10px; flex:0 0 auto;}
+.pic-btn{flex:0 0 auto; width:64px; height:64px; border-radius:18px; background:#fff; font-size:36px; box-shadow:0 5px 0 rgba(58,46,92,.12); position:relative;}
+.pic-btn.active{background:var(--eng); box-shadow:0 5px 0 var(--eng-d);}
+.pic-btn.done::after{content:"⭐"; position:absolute; top:-6px; right:-6px; font-size:18px;}
+.word-card{display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px;}
+.word-card .mic-status{min-height:44px; font-size:18px; padding:6px 10px;}
+.eng-word{font-size:clamp(44px,5vw,64px); font-weight:900; letter-spacing:4px; color:var(--eng-d); font-family:"Avenir Next","Arial Rounded MT Bold",system-ui,sans-serif; line-height:1;}
+.eng-word span{cursor:pointer; display:inline-block;}
+.eng-word span.tap{animation:bump .5s;}
+.eng-th{font-size:22px; color:var(--muted); font-weight:700;}
+.word-card .big-action{min-width:130px; font-size:22px; padding:12px 18px;}
+.tools-card{display:flex; flex-direction:column; gap:8px; padding:10px;}
+.tool-row{display:flex; gap:8px; justify-content:space-between;}
+.tool-row button{
+  flex:1; border-radius:18px; background:#f4f0ff; font-size:28px; padding:4px 2px;
+  display:flex; flex-direction:column; align-items:center; gap:0; min-height:58px;
+}
+.tool-row button span{font-size:15px; font-weight:800;}
+.tool-row button.active{background:var(--eng); color:#fff; box-shadow:0 4px 0 var(--eng-d);}
+#btnDoneColor{background:#e5fbef;}
+.palette{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
+.swatch{width:44px; height:44px; justify-self:center; border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 2px #e4def5;}
+.swatch.active{box-shadow:0 0 0 5px var(--ink); transform:scale(1.08);}
+.size-row{display:flex; gap:8px; align-items:center; justify-content:center;}
+.size-btn{width:60px; height:46px; border-radius:16px; background:#f4f0ff; display:flex; align-items:center; justify-content:center;}
+.size-btn i{display:block; border-radius:50%; background:var(--ink);}
+.size-btn.active{background:var(--eng);}
+.size-btn.active i{background:#fff;}
+.size-row .lbl{font-size:16px; font-weight:800; color:var(--muted);}
+
+/* ===================== Overlays ===================== */
+#confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:40;}
+#bubble{
+  position:fixed; left:50%; top:45%; z-index:45; pointer-events:none;
+  transform:translate(-50%,-50%) scale(.3); opacity:0;
+  background:#fff; border-radius:34px; padding:18px 36px; text-align:center;
+  box-shadow:0 14px 0 rgba(58,46,92,.12),0 24px 50px rgba(58,46,92,.25);
+  transition:transform .35s cubic-bezier(.2,1.6,.4,1), opacity .25s;
+}
+#bubble.show{transform:translate(-50%,-50%) scale(1); opacity:1;}
+#bubble .b-emoji{font-size:90px; line-height:1.1;}
+#bubble .b-text{font-size:clamp(28px,4vw,40px); font-weight:900;}
+.fly-star{
+  position:fixed; z-index:46; font-size:90px; margin:-50px 0 0 -45px; pointer-events:none;
+  transition:transform .9s cubic-bezier(.5,-0.4,.6,1), opacity .9s ease-in;
+}
+.modal{position:fixed; inset:0; z-index:55; background:rgba(40,30,70,.45); display:flex; align-items:center; justify-content:center; padding:20px;}
+.modal-box{background:#fff; border-radius:30px; padding:22px; width:min(620px,94vw); max-height:88vh; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:14px; box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.modal-box h3{margin:0; font-size:30px; text-align:center;}
+.set-row{display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:21px; font-weight:700; background:#f8f5ff; border-radius:18px; padding:10px 14px; flex-wrap:wrap;}
+.stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.stat{background:#fff7e6; border-radius:16px; padding:10px; text-align:center; font-size:18px;}
+.stat b{display:block; font-size:30px;}
+.hold-btn{position:relative; overflow:hidden; background:#ffe3e8; color:#c42f55;}
+.hold-btn .fill{position:absolute; left:0; top:0; bottom:0; width:0; background:rgba(239,71,111,.35);}
+.hold-btn.holding .fill{width:100%; transition:width 2s linear;}
+.hold-btn span{position:relative;}
+.save-img{width:100%; border-radius:20px; border:4px solid #eee; -webkit-touch-callout:default; -webkit-user-select:auto; user-select:auto;}
+</style>
+</head>
+<body>
+
+<!-- ===================== Splash (unlocks audio on iPadOS) ===================== -->
+<div id="splash">
+  <div class="mascot">🦉</div>
+  <h2>หนูน้อยเรียนสนุก</h2>
+  <p>มาเรียนเลข ภาษาไทย และภาษาอังกฤษกับน้องฮูกกันนะ!</p>
+  <div class="splash-subjects"><span>🔢</span><span>🔤</span><span>🎨</span></div>
+  <button id="startBtn">▶ เริ่มเรียนกันเลย!</button>
+  <div class="install-tip hidden" id="installTip">💡 ผู้ปกครอง: แตะปุ่ม <b>แชร์ ⬆️</b> แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b> เพื่อเล่นแบบเต็มจอ</div>
+</div>
+
+<div id="app">
+  <header id="topbar">
+    <button id="btnHome" class="icon-btn invisible" aria-label="กลับหน้าแรก">🏠</button>
+    <h1 id="title">หนูน้อยเรียนสนุก</h1>
+    <div class="star-count" id="starCount"><span>⭐</span><span id="starNum">0</span></div>
+    <button id="btnSettings" class="icon-btn" aria-label="ตั้งค่าสำหรับผู้ปกครอง">⚙️</button>
+  </header>
+
+  <main>
+    <!-- ===================== Home ===================== -->
+    <section id="scr-home" class="screen active">
+      <div class="hello">สวัสดีจ้า! วันนี้อยากเรียนอะไรดี? 🌈</div>
+      <div class="subject-grid">
+        <button class="subject-card math" data-go="math">
+          <div class="s-emoji">🔢</div>
+          <div class="s-text"><div class="s-name">คณิตศาสตร์</div><div class="s-desc">นับเลข บวก ลบ</div><div class="s-prog" id="progMath">⭐ 0</div></div>
+        </button>
+        <button class="subject-card thai" data-go="thai">
+          <div class="s-emoji">🔤</div>
+          <div class="s-text"><div class="s-name">ภาษาไทย</div><div class="s-desc">ผสมคำ อ่านออกเสียง</div><div class="s-prog" id="progThai">⭐ 0</div></div>
+        </button>
+        <button class="subject-card eng" data-go="eng">
+          <div class="s-emoji">🎨</div>
+          <div class="s-text"><div class="s-name">English</div><div class="s-desc">ระบายสี คำศัพท์</div><div class="s-prog" id="progEng">⭐ 0</div></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== Math ===================== -->
+    <section id="scr-math" class="screen">
+      <div class="toolbar">
+        <div class="chip-group" id="mathLevel">
+          <button class="chip" data-v="1">ระดับ 1 (ถึง 10)</button>
+          <button class="chip" data-v="2">ระดับ 2 (ถึง 20)</button>
+          <button class="chip" data-v="3">ระดับ 3 (ถึง 50)</button>
+        </div>
+        <div class="chip-group" id="mathOp">
+          <button class="chip" data-v="add">➕ บวก</button>
+          <button class="chip" data-v="sub">➖ ลบ</button>
+          <button class="chip" data-v="mix">🔀 คละ</button>
+        </div>
+        <div class="chip-group" id="mathMode">
+          <button class="chip" data-v="choice">👆 เลือกตอบ</button>
+          <button class="chip" data-v="write">✏️ เขียนตอบ</button>
+        </div>
+      </div>
+      <div class="math-layout">
+        <div class="math-left card">
+          <div class="q-row">
+            <div class="question" id="mathQ"></div>
+            <button class="round-btn" id="mathSpeak" aria-label="ฟังโจทย์">🔊</button>
+          </div>
+          <div class="visual" id="mathVisual"></div>
+          <div class="hint" id="mathHint">👆 แตะรูปเพื่อนับทีละอันได้นะ</div>
+        </div>
+        <div class="math-right">
+          <div class="choices" id="mathChoices"></div>
+          <div class="write-area hidden" id="mathWrite">
+            <div class="pad-wrap card">
+              <div class="pad-tools">
+                <span class="lbl">✏️ กระดาษทด</span>
+                <button class="pen-dot active" data-color="#1d3557" style="background:#1d3557" aria-label="ปากกาสีน้ำเงินเข้ม"></button>
+                <button class="pen-dot" data-color="#e63946" style="background:#e63946" aria-label="ปากกาสีแดง"></button>
+                <button class="pen-dot" data-color="#2a9d8f" style="background:#2a9d8f" aria-label="ปากกาสีเขียว"></button>
+                <button class="small-btn" id="padClear">🧽 ลบ</button>
+              </div>
+              <canvas id="padCanvas"></canvas>
+            </div>
+            <div class="numpad-wrap card">
+              <div class="answer-display" id="ansDisplay"></div>
+              <div class="numpad" id="numpad"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Thai ===================== -->
+    <section id="scr-thai" class="screen">
+      <div class="tabs">
+        <button class="tab active" data-tab="spell">🧩 ผสมคำ</button>
+        <button class="tab" data-tab="read">🗣️ อ่านออกเสียง</button>
+      </div>
+      <div class="tab-panel" id="thaiSpell">
+        <div class="spell-layout">
+          <div class="card pic-card">
+            <div class="big-emoji" id="spellPic">🦀</div>
+            <div class="row-btns" style="flex-direction:column; align-items:center;">
+              <button class="pill-btn primary" id="spellHear">🔊 ฟังคำ</button>
+              <div class="small-hint">แตะหรือลากตัวอักษร<br>มาใส่ในช่องนะ</div>
+            </div>
+          </div>
+          <div class="card spell-work">
+            <div class="equation">
+              <div class="slot c-slot" id="slotC" data-type="c"><span class="slot-label">พยัญชนะ</span></div>
+              <div class="op">+</div>
+              <div class="slot v-slot" id="slotV" data-type="v"><span class="slot-label">สระ</span></div>
+              <div class="op">=</div>
+              <div class="slot result" id="slotR">?</div>
+            </div>
+            <div>
+              <div class="tray-title">พยัญชนะ</div>
+              <div class="tray" id="trayC"></div>
+            </div>
+            <div>
+              <div class="tray-title">สระ</div>
+              <div class="tray" id="trayV"></div>
+            </div>
+            <div class="row-btns">
+              <button class="pill-btn" id="spellHint">💡 ช่วยหน่อย</button>
+              <button class="pill-btn primary" id="spellNext">คำต่อไป ➡️</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel hidden" id="thaiRead">
+        <div class="card read-card">
+          <div class="big-emoji" id="readPic">🐱</div>
+          <div class="read-word" id="readWord">แมว</div>
+          <div class="row-btns">
+            <button class="big-action hear" id="readHear">🔊 ฟัง</button>
+            <button class="big-action mic" id="readMic">🎤 พูดตาม</button>
+          </div>
+          <div class="mic-status" id="readStatus"></div>
+          <button class="pill-btn hidden" id="readSelf">🙋 หนูพูดแล้ว!</button>
+          <div class="nav-row">
+            <button class="round-btn" id="readPrev" aria-label="คำก่อนหน้า">◀️</button>
+            <div class="read-count" id="readCount">1 / 1</div>
+            <button class="round-btn" id="readNext" aria-label="คำถัดไป">▶️</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== English ===================== -->
+    <section id="scr-eng" class="screen">
+      <div class="eng-layout">
+        <div class="board-wrap" id="boardWrap">
+          <div class="board" id="board">
+            <canvas id="colorCanvas" width="1000" height="1000"></canvas>
+            <canvas id="lineCanvas" width="1000" height="1000"></canvas>
+          </div>
+        </div>
+        <div class="eng-panel">
+          <div class="pic-strip" id="picStrip"></div>
+          <div class="card word-card">
+            <div class="eng-word" id="engWord">APPLE</div>
+            <div class="eng-th" id="engTh">แอปเปิ้ล</div>
+            <div class="row-btns">
+              <button class="big-action hear" id="engHear">🔊 ฟัง</button>
+              <button class="big-action mic" id="engMic">🎤 พูดตาม</button>
+            </div>
+            <div class="mic-status" id="engStatus"></div>
+            <button class="pill-btn hidden" id="engSelf">🙋 หนูพูดแล้ว!</button>
+          </div>
+          <div class="card tools-card">
+            <div class="tool-row" id="toolRow">
+              <button data-tool="fill">🪣<span>เทสี</span></button>
+              <button data-tool="brush">🖌️<span>พู่กัน</span></button>
+              <button data-tool="eraser">🧽<span>ยางลบ</span></button>
+            </div>
+            <div class="palette" id="palette"></div>
+            <div class="size-row" id="sizeRow"><span class="lbl">ขนาด</span></div>
+            <div class="tool-row">
+              <button id="btnUndo">↩️<span>ย้อนกลับ</span></button>
+              <button id="btnClearColor">🗑️<span>ล้าง</span></button>
+              <button id="btnSavePic">📷<span>บันทึก</span></button>
+              <button id="btnDoneColor">✅<span>เสร็จแล้ว</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== Overlays ===================== -->
+<canvas id="confetti"></canvas>
+<div id="bubble"></div>
+<div class="modal hidden" id="modal">
+  <div class="modal-box">
+    <div id="modalBody"></div>
+    <button class="pill-btn primary" id="modalClose" style="--accent:var(--eng)">ปิด</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+ * Small utilities
+ * ===================================================================== */
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const PRAISE_TH = ['เก่งมาก!', 'ถูกต้อง เยี่ยมไปเลย!', 'สุดยอดเลย!', 'เก่งจังเลย!', 'ถูกต้องนะคะ เก่งมาก!'];
+const PRAISE_EMOJI = ['🌟', '🎉', '🏆', '🥳', '💖', '👏'];
+const ENCOURAGE_TH = ['ไม่เป็นไรนะ ลองอีกครั้ง', 'เกือบแล้ว ลองใหม่นะ', 'สู้ๆ นะ ลองอีกทีนะ'];
+
+/* =====================================================================
+ * Persistent storage (localStorage)
+ * ===================================================================== */
+const Store = {
+  key: 'kidsLearningApp.v1',
+  data: null,
+  defaults() {
+    return {
+      stars: 0,
+      done: { math: 0, thaiSpell: 0, thaiRead: 0, engColor: 0, engSpeak: 0 },
+      mastered: {},
+      settings: { mathLevel: 1, mathOp: 'add', mathMode: 'choice', sound: true, rate: 1 }
+    };
+  },
+  load() {
+    const d = this.defaults();
+    try {
+      const s = JSON.parse(localStorage.getItem(this.key) || 'null');
+      if (s && typeof s === 'object') {
+        d.stars = Number(s.stars) || 0;
+        Object.assign(d.done, s.done || {});
+        Object.assign(d.mastered, s.mastered || {});
+        Object.assign(d.settings, s.settings || {});
+      }
+    } catch (e) { console.warn('Could not read progress', e); }
+    this.data = d;
+    return d;
+  },
+  save() {
+    try { localStorage.setItem(this.key, JSON.stringify(this.data)); }
+    catch (e) { console.warn('Could not save progress', e); }
+  },
+  reset() { this.data = this.defaults(); this.save(); }
+};
+
+/* =====================================================================
+ * Sound effects (Web Audio API, synthesized - no audio files needed)
+ * ===================================================================== */
+const Sfx = {
+  ctx: null,
+  unlock() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this.ctx) this.ctx = new AC();
+      if (this.ctx.state !== 'running') this.ctx.resume();
+      // Play a silent buffer: required by iOS to fully unlock audio output.
+      const buf = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf; src.connect(this.ctx.destination); src.start(0);
+    } catch (e) { console.warn('Audio unlock failed', e); }
+  },
+  tone(freq, start, dur, type = 'sine', vol = 0.2) {
+    const c = this.ctx;
+    if (!c || !Store.data.settings.sound) return;
+    const t = c.currentTime + start;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+  correct() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.09, 0.28, 'triangle', 0.22)); },
+  wrong() { this.tone(330, 0, 0.18, 'sine', 0.18); this.tone(247, 0.16, 0.3, 'sine', 0.18); },
+  pop() { this.tone(880, 0, 0.08, 'sine', 0.12); },
+  tick(n = 0) { this.tone(600 + n * 40, 0, 0.09, 'triangle', 0.12); },
+  sparkle() { [1319, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.06, 0.2, 'sine', 0.1)); }
+};
+
+/* =====================================================================
+ * Text-to-Speech (SpeechSynthesis) with voice selection per language
+ * ===================================================================== */
+const TTS = {
+  supported: 'speechSynthesis' in window,
+  voices: [],
+  current: null, // keep a reference so Safari does not garbage-collect the utterance
+  init() {
+    if (!this.supported) return;
+    const load = () => { this.voices = speechSynthesis.getVoices() || []; };
+    load();
+    if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = load;
+    setTimeout(load, 800);
+  },
+  voiceFor(lang) {
+    const L = lang.toLowerCase();
+    const base = L.split('-')[0];
+    const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
+    const exact = this.voices.filter(v => norm(v) === L);
+    const preferred = base === 'en'
+      ? ['samantha', 'ava', 'allison', 'nicky', 'google us english']
+      : ['kanya', 'narisa', 'google ไทย', 'thai'];
+    for (const p of preferred) {
+      const v = exact.find(v => v.name.toLowerCase().includes(p));
+      if (v) return v;
+    }
+    if (exact.length) return exact.find(v => v.localService) || exact[0];
+    return this.voices.find(v => norm(v).startsWith(base)) || null;
+  },
+  speak(text, lang = 'th-TH', opts = {}) {
+    if (!this.supported || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const v = this.voiceFor(lang);
+    if (v) u.voice = v;
+    const baseRate = opts.rate || (lang.startsWith('th') ? 0.85 : 0.8);
+    u.rate = Math.max(0.4, Math.min(1.4, baseRate * (Store.data.settings.rate || 1)));
+    u.pitch = opts.pitch || 1.1;
+    u.volume = 1;
+    if (opts.onend) { u.onend = opts.onend; u.onerror = opts.onend; }
+    this.current = u;
+    const go = () => { try { speechSynthesis.speak(u); } catch (e) { /* ignore */ } };
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      setTimeout(go, 70); // iOS sometimes drops an utterance spoken right after cancel()
+    } else {
+      go();
+    }
+  },
+  stop() { if (this.supported) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } }
+};
+
+/* =====================================================================
+ * Speech recognition (webkitSpeechRecognition) with graceful fallback
+ * ===================================================================== */
+const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+const Listener = {
+  supported: !!SRClass,
+  rec: null,
+  busy: false,
+  start(lang, cb) {
+    if (!this.supported) { cb.onError && cb.onError('unsupported'); cb.onEnd && cb.onEnd(); return; }
+    this.stop();
+    TTS.stop(); // do not let the microphone hear our own voice
+    let rec;
+    try { rec = new SRClass(); } catch (e) { cb.onError && cb.onError('unsupported'); cb.onEnd && cb.onEnd(); return; }
+    rec.lang = lang;
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 5;
+    let gotResult = false, errored = false;
+    const timer = setTimeout(() => { try { rec.stop(); } catch (e) { /* ignore */ } }, 7000);
+    rec.onstart = () => cb.onStart && cb.onStart();
+    rec.onresult = ev => {
+      gotResult = true;
+      const alts = [];
+      for (let i = 0; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        for (let j = 0; j < r.length; j++) if (r[j] && r[j].transcript) alts.push(r[j].transcript.trim());
+      }
+      cb.onResult && cb.onResult(alts);
+    };
+    rec.onerror = ev => { errored = true; cb.onError && cb.onError(ev.error || 'unknown'); };
+    rec.onend = () => {
+      clearTimeout(timer);
+      if (this.rec === rec) { this.rec = null; this.busy = false; }
+      if (!gotResult && !errored) cb.onError && cb.onError('no-speech');
+      cb.onEnd && cb.onEnd();
+    };
+    this.rec = rec; this.busy = true;
+    try { rec.start(); }
+    catch (e) {
+      clearTimeout(timer); this.rec = null; this.busy = false;
+      cb.onError && cb.onError('start-failed'); cb.onEnd && cb.onEnd();
+    }
+  },
+  stop() {
+    if (this.rec) {
+      const r = this.rec;
+      this.rec = null; this.busy = false;
+      try { r.abort(); } catch (e) { /* ignore */ }
+    }
+  }
+};
+
+function micErrorText(code) {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return '🙏 ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน<small>ผู้ปกครอง: ไปที่ ตั้งค่า › Safari › ไมโครโฟน เลือก "อนุญาต" และเปิด "การป้อนตามคำบอก" (ตั้งค่า › ทั่วไป › แป้นพิมพ์)</small>';
+    case 'no-speech':
+      return '👂 ไม่ได้ยินเสียงเลย ลองพูดดังๆ อีกครั้งนะ';
+    case 'audio-capture':
+      return '🎤 ไม่พบไมโครโฟนในเครื่องนี้<small>กดปุ่ม "หนูพูดแล้ว!" แทนได้เลยนะ</small>';
+    case 'network':
+      return '📶 ต้องต่ออินเทอร์เน็ตก่อน ถึงจะฟังเสียงได้นะ';
+    case 'language-not-supported':
+      return '🌏 เครื่องนี้ยังฟังภาษานี้ไม่ได้<small>กดปุ่ม "หนูพูดแล้ว!" แทนได้เลยนะ</small>';
+    case 'unsupported':
+      return '🎤 เครื่องนี้ยังฟังเสียงไม่ได้<small>ลองพูดตามดังๆ แล้วกดปุ่ม "หนูพูดแล้ว!" ได้เลยนะ</small>';
+    default:
+      return '😅 อุ๊ย! ไมโครโฟนมีปัญหา ลองอีกครั้งนะ<small>หรือกดปุ่ม "หนูพูดแล้ว!" แทนก็ได้</small>';
+  }
+}
+
+/* Thai matching: ignore spaces, punctuation and tone marks (children's
+ * pronunciation and recognizer output often differ only in tone). */
+const normTh = s => (s || '').normalize('NFC').replace(/[่-์\s.,!?'"\-]/g, '').toLowerCase();
+function thaiMatch(heard, target) {
+  const h = normTh(heard), t = normTh(target);
+  if (!h || !t) return false;
+  return h.includes(t) || (t.includes(h) && h.length >= Math.max(1, t.length - 1));
+}
+
+/* English matching: exact word, known sound-alikes or small edit distance. */
+const EN_ALIASES = {
+  apple: ['apples', 'appel'], cat: ['cats', 'kat', 'cut', 'kit'], sun: ['son', 'sunny', 'some'],
+  fish: ['fishes', 'fresh', 'fix'], car: ['cars', 'card', 'cart', 'core', 'call'],
+  house: ['houses', 'how'], flower: ['flowers', 'flour'], star: ['stars', 'start'],
+  tree: ['trees', 'three', 'free', 'tea'], ball: ['balls', 'bowl', 'bull', 'paul', 'bol']
+};
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, (_, i) => [i, ...new Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return dp[m][n];
+}
+function enMatch(heard, target) {
+  const t = target.toLowerCase();
+  const h = (heard || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!h) return false;
+  const words = h.split(' ');
+  if (words.includes(t)) return true;
+  const al = EN_ALIASES[t] || [];
+  if (al.includes(h) || words.some(w => al.includes(w))) return true;
+  const tol = t.length <= 3 ? 1 : 2;
+  return words.some(w => w[0] === t[0] && levenshtein(w, t) <= tol);
+}
+
+/* Shared "listen & repeat" controller used by Thai reading and English words. */
+function makeSpeakPractice({ micBtn, statusEl, selfBtn, lang, getTarget, isMatch, onSuccess, idleText }) {
+  let attempts = 0;
+  let awardedFor = null;
+  const setStatus = html => { statusEl.innerHTML = html; };
+  const award = effort => {
+    const t = getTarget();
+    if (awardedFor === t) { // already rewarded for this word: just praise
+      showBubble(pick(PRAISE_EMOJI), 'เก่งมาก!');
+      TTS.speak(pick(PRAISE_TH), 'th-TH');
+      return;
+    }
+    awardedFor = t;
+    onSuccess(effort);
+  };
+  if (!Listener.supported) selfBtn.classList.remove('hidden');
+
+  micBtn.addEventListener('click', () => {
+    if (Listener.busy) { Listener.stop(); micBtn.classList.remove('listening'); setStatus(idleText); return; }
+    Sfx.pop();
+    Listener.start(lang, {
+      onStart() { micBtn.classList.add('listening'); setStatus('👂 กำลังฟัง... พูดได้เลย!'); },
+      onResult(alts) {
+        const target = getTarget();
+        const heard = alts[0] || '';
+        if (alts.some(a => isMatch(a, target))) {
+          attempts = 0;
+          setStatus(`🎉 ได้ยินว่า "<b>${esc(heard)}</b>" ถูกต้อง!`);
+          award(false);
+        } else {
+          attempts++;
+          if (attempts >= 3) {
+            attempts = 0;
+            setStatus('💪 หนูพยายามได้ดีมาก! รับดาวแห่งความพยายามไปเลย');
+            award(true);
+          } else {
+            setStatus(`🤔 ได้ยินว่า "<b>${esc(heard)}</b>"<small>ลองกด 🔊 ฟังอีกครั้ง แล้วพูดใหม่นะ</small>`);
+            Sfx.wrong();
+            setTimeout(() => TTS.speak(pick(ENCOURAGE_TH), 'th-TH'), 250);
+          }
+        }
+      },
+      onError(code) {
+        if (code === 'aborted') return;
+        setStatus(micErrorText(code));
+        if (code !== 'no-speech') selfBtn.classList.remove('hidden');
+      },
+      onEnd() { micBtn.classList.remove('listening'); }
+    });
+  });
+
+  selfBtn.addEventListener('click', () => {
+    setStatus('🌟 เก่งมาก! ฝึกพูดบ่อยๆ นะ');
+    award(true);
+  });
+
+  return {
+    reset() { attempts = 0; awardedFor = null; micBtn.classList.remove('listening'); setStatus(idleText); }
+  };
+}
+
+/* =====================================================================
+ * Feedback: bubble, confetti, flying star, star counter
+ * ===================================================================== */
+let bubbleTimer = null;
+function showBubble(emoji, text, ms = 1600) {
+  const b = $('#bubble');
+  b.innerHTML = `<div class="b-emoji">${emoji}</div><div class="b-text">${text}</div>`;
+  b.classList.remove('show');
+  void b.offsetWidth; // restart transition
+  b.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => b.classList.remove('show'), ms);
+}
+
+const Confetti = {
+  cv: null, ctx: null, parts: [], running: false, dpr: 1,
+  init() {
+    this.cv = $('#confetti');
+    this.ctx = this.cv.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.cv.width = Math.round(innerWidth * this.dpr);
+    this.cv.height = Math.round(innerHeight * this.dpr);
+  },
+  burst(n = 100) {
+    const W = innerWidth, H = innerHeight;
+    const cols = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff8fab', '#00c2d1'];
+    for (let i = 0; i < n; i++) {
+      const fromLeft = i % 2 === 0;
+      this.parts.push({
+        x: fromLeft ? W * 0.15 : W * 0.85, y: H * 0.75,
+        vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 9), vy: -(10 + Math.random() * 14),
+        w: 8 + Math.random() * 8, h: 10 + Math.random() * 10,
+        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+        c: pick(cols), life: 0, star: Math.random() < 0.15
+      });
+    }
+    if (!this.running) { this.running = true; requestAnimationFrame(() => this.tick()); }
+  },
+  tick() {
+    const c = this.ctx, d = this.dpr;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    c.clearRect(0, 0, innerWidth, innerHeight);
+    this.parts = this.parts.filter(p => p.y < innerHeight + 60 && p.life < 260);
+    for (const p of this.parts) {
+      p.life++; p.vy += 0.4; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.r);
+      if (p.star) { c.font = '26px serif'; c.fillText('⭐', -13, 9); }
+      else { c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+      c.restore();
+    }
+    if (this.parts.length) requestAnimationFrame(() => this.tick());
+    else { this.running = false; c.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+};
+
+function flyStar() {
+  const s = document.createElement('div');
+  s.className = 'fly-star';
+  s.textContent = '⭐';
+  const sx = innerWidth / 2, sy = innerHeight / 2;
+  s.style.left = sx + 'px'; s.style.top = sy + 'px';
+  document.body.appendChild(s);
+  const r = $('#starCount').getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    s.style.transform = `translate(${r.left + r.width / 2 - sx}px, ${r.top + r.height / 2 - sy}px) scale(.35)`;
+    s.style.opacity = '0.4';
+  }));
+  setTimeout(() => { s.remove(); updateStars(true); Sfx.sparkle(); }, 950);
+}
+
+function updateStars(bump) {
+  const d = Store.data;
+  $('#starNum').textContent = d.stars;
+  $('#progMath').textContent = `⭐ ทำได้ ${d.done.math || 0} ข้อ`;
+  $('#progThai').textContent = `⭐ ทำได้ ${(d.done.thaiSpell || 0) + (d.done.thaiRead || 0)} ครั้ง`;
+  $('#progEng').textContent = `⭐ ทำได้ ${(d.done.engColor || 0) + (d.done.engSpeak || 0)} ครั้ง`;
+  if (bump) {
+    const el = $('#starCount');
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+}
+
+/* Award one star, record progress and celebrate. */
+function awardStar(kind, masterKey) {
+  const d = Store.data;
+  d.stars++;
+  d.done[kind] = (d.done[kind] || 0) + 1;
+  if (masterKey) d.mastered[masterKey] = 1;
+  Store.save();
+  Sfx.correct();
+  Confetti.burst(90);
+  flyStar();
+  if (d.stars % 10 === 0) {
+    setTimeout(() => {
+      showBubble('🏆', `ครบ ${d.stars} ดาวแล้ว!`, 2200);
+      TTS.speak(`ยอดเยี่ยมมาก ได้ครบ ${d.stars} ดาวแล้ว`, 'th-TH');
+      Confetti.burst(200);
+    }, 2300);
+  }
+}
+
+/* =====================================================================
+ * Generic pointer drawing binder (finger + Apple Pencil, no scrolling)
+ * ===================================================================== */
+function bindPointerDraw(canvas, h) {
+  let activeId = null;
+  let lastPen = 0;
+  let rect = null;
+  const block = e => e.preventDefault();
+  // Stop iPadOS from scrolling/bouncing/zooming while drawing.
+  ['touchstart', 'touchmove', 'touchend', 'gesturestart'].forEach(t => canvas.addEventListener(t, block, { passive: false }));
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen') lastPen = Date.now();
+    else if (e.pointerType === 'touch' && Date.now() - lastPen < 1500) return; // simple palm rejection
+    if (activeId !== null) return;
+    activeId = e.pointerId;
+    rect = canvas.getBoundingClientRect();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    e.preventDefault();
+    h.down(h.toLocal(e, rect), e);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== activeId) return;
+    e.preventDefault();
+    if (e.pointerType === 'pen') lastPen = Date.now();
+    const list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+    const evs = list.length ? list : [e];
+    for (const ev of evs) h.move(h.toLocal(ev, rect), ev);
+  });
+  const up = e => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    h.up && h.up();
+  };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('lostpointercapture', up);
+}
+
+/* =====================================================================
+ * Math scratchpad
+ * ===================================================================== */
+const Pad = {
+  cv: null, ctx: null, color: '#1d3557', dpr: 1, last: null,
+  init() {
+    this.cv = $('#padCanvas');
+    this.ctx = this.cv.getContext('2d');
+    bindPointerDraw(this.cv, {
+      toLocal: (e, r) => ({ x: e.clientX - r.left, y: e.clientY - r.top }),
+      down: (p, e) => { this.last = p; this.dot(p, e); },
+      move: (p, e) => { if (this.last) this.seg(this.last, p, e); this.last = p; },
+      up: () => { this.last = null; }
+    });
+    $$('.pen-dot').forEach(b => b.addEventListener('click', () => {
+      $$('.pen-dot').forEach(x => x.classList.toggle('active', x === b));
+      this.color = b.dataset.color; Sfx.pop();
+    }));
+    $('#padClear').addEventListener('click', () => { this.clear(); Sfx.pop(); });
+    if ('ResizeObserver' in window) new ResizeObserver(() => this.resize()).observe(this.cv);
+    else window.addEventListener('resize', () => this.resize());
+  },
+  resize() {
+    const r = this.cv.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (w === this.cv.width && h === this.cv.height) return;
+    // Preserve the child's scribbles across rotation.
+    let copy = null;
+    if (this.cv.width > 2) {
+      copy = document.createElement('canvas');
+      copy.width = this.cv.width; copy.height = this.cv.height;
+      copy.getContext('2d').drawImage(this.cv, 0, 0);
+    }
+    this.dpr = dpr;
+    this.cv.width = w; this.cv.height = h;
+    if (copy) this.ctx.drawImage(copy, 0, 0);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+  width(e) {
+    const base = 7;
+    return (e && e.pointerType === 'pen' && e.pressure > 0) ? base * (0.5 + e.pressure) : base;
+  },
+  seg(a, b, e) {
+    const c = this.ctx;
+    c.strokeStyle = this.color; c.lineWidth = this.width(e); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+  },
+  dot(p, e) {
+    const c = this.ctx;
+    c.fillStyle = this.color;
+    c.beginPath(); c.arc(p.x, p.y, this.width(e) / 2, 0, Math.PI * 2); c.fill();
+  },
+  clear() {
+    const c = this.ctx;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height); c.restore();
+  }
+};
+
+/* =====================================================================
+ * MATH module
+ * ===================================================================== */
+const MathGame = {
+  q: null, wrongs: 0, locked: false, typed: '', countN: 0, lastKey: '',
+  LEVELS: { 1: { max: 10 }, 2: { max: 20 }, 3: { max: 50 } },
+  EMOJIS: ['🍎', '🍓', '🐥', '🐟', '⭐', '🎈', '🍪', '🚗', '🐶', '🌸', '🦋', '🍌', '🐞', '🧁', '🐸', '🍉'],
+
+  init() {
+    const s = Store.data.settings;
+    this.bindChips('#mathLevel', String(s.mathLevel), v => { s.mathLevel = Number(v); Store.save(); this.next(); });
+    this.bindChips('#mathOp', s.mathOp, v => { s.mathOp = v; Store.save(); this.next(); });
+    this.bindChips('#mathMode', s.mathMode, v => { s.mathMode = v; Store.save(); this.applyMode(); this.render(); });
+    $('#mathSpeak').addEventListener('click', () => this.speakQuestion());
+
+    // Build numpad
+    const np = $('#numpad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].forEach(k => {
+      const b = document.createElement('button');
+      b.textContent = k === 'del' ? '⌫' : k === 'ok' ? '✔' : k;
+      if (k === 'del') b.className = 'k-del';
+      if (k === 'ok') b.className = 'k-ok';
+      b.addEventListener('click', () => this.key(k));
+      np.appendChild(b);
+    });
+    Pad.init();
+  },
+  bindChips(sel, current, onChange) {
+    const btns = $$(sel + ' .chip');
+    btns.forEach(b => {
+      b.classList.toggle('active', b.dataset.v === current);
+      b.addEventListener('click', () => {
+        btns.forEach(x => x.classList.toggle('active', x === b));
+        Sfx.pop();
+        onChange(b.dataset.v);
+      });
+    });
+  },
+  enter() {
+    this.applyMode();
+    if (!this.q) this.next(); else this.render();
+    setTimeout(() => this.speakQuestion(), 400);
+  },
+  applyMode() {
+    const write = Store.data.settings.mathMode === 'write';
+    $('#mathChoices').classList.toggle('hidden', write);
+    $('#mathWrite').classList.toggle('hidden', !write);
+    if (write) requestAnimationFrame(() => Pad.resize());
+  },
+
+  /* Build a question according to the selected level and operation. */
+  gen() {
+    const s = Store.data.settings;
+    const lvl = s.mathLevel;
+    const op = s.mathOp === 'mix' ? pick(['+', '-']) : (s.mathOp === 'add' ? '+' : '-');
+    let a, b, ans, key, tries = 0;
+    do {
+      if (op === '+') {
+        if (lvl === 1) { ans = rand(2, 10); a = rand(1, ans - 1); }
+        else if (lvl === 2) { ans = rand(8, 20); a = rand(1, ans - 1); }
+        else { ans = rand(15, 50); a = rand(10, ans - 1); }
+        b = ans - a;
+        if (lvl === 3 && Math.random() < 0.4) [a, b] = [b, a];
+      } else {
+        if (lvl === 1) { a = rand(2, 10); b = rand(1, a); }
+        else if (lvl === 2) { a = rand(8, 20); b = rand(1, Math.min(a, 12)); }
+        else { a = rand(15, 50); b = rand(2, a - 1); }
+        ans = a - b;
+      }
+      key = `${a}${op}${b}`;
+    } while (key === this.lastKey && ++tries < 10);
+    this.lastKey = key;
+    return { a, b, op, ans, emoji: pick(this.EMOJIS) };
+  },
+  next() {
+    this.q = this.gen();
+    this.wrongs = 0; this.locked = false; this.typed = ''; this.countN = 0;
+    Pad.clear();
+    this.render();
+  },
+  opWord() { return this.q.op === '+' ? 'บวก' : 'ลบ'; },
+  speakQuestion() {
+    if (!this.q) return;
+    const { a, b } = this.q;
+    TTS.speak(`${a} ${this.opWord()} ${b} เท่ากับเท่าไหร่`, 'th-TH');
+  },
+  render() {
+    const { a, b, op } = this.q;
+    $('#mathQ').innerHTML = `${a} ${op === '+' ? '+' : '−'} ${b} = <span class="qmark" id="qmark">?</span>`;
+    $('#mathHint').textContent = '👆 แตะรูปเพื่อนับทีละอันได้นะ';
+    this.renderVisual();
+    this.renderChoices();
+    this.renderDisplay();
+  },
+  renderVisual() {
+    const { a, b, op, emoji } = this.q;
+    const v = $('#mathVisual');
+    v.innerHTML = '';
+    v.classList.remove('pulse');
+    const total = op === '+' ? a + b : a;
+    const size = total <= 10 ? 46 : total <= 20 ? 34 : 30;
+    v.style.setProperty('--isz', size + 'px');
+    this.countN = 0;
+    if (op === '+') {
+      v.append(this.group(a, emoji), this.sign('+'), this.group(b, emoji));
+    } else if (a <= 20) {
+      v.append(this.group(a, emoji, b));
+      const cap = document.createElement('div');
+      cap.className = 'vis-caption';
+      cap.textContent = `มี ${a} เอาออกไป ${b} (ตัวที่มี ✖) เหลือกี่อัน?`;
+      v.append(cap);
+    } else {
+      v.append(this.group(a, emoji), this.sign('−'), this.group(b, emoji));
+    }
+  },
+  sign(t) { const s = document.createElement('div'); s.className = 'op-sign'; s.textContent = t; return s; },
+  /* One group of countable icons. Numbers above 20 are drawn as ten-frames + ones. */
+  group(n, emoji, cross = 0) {
+    const g = document.createElement('div');
+    g.className = 'group';
+    const num = document.createElement('div');
+    num.className = 'g-num'; num.textContent = n;
+    g.appendChild(num);
+    const mk = (crossed) => {
+      const it = document.createElement('span');
+      it.className = 'item' + (crossed ? ' crossed' : '');
+      it.innerHTML = `<span class="em">${emoji}</span>`;
+      if (!crossed) it.addEventListener('click', () => this.countTap(it));
+      return it;
+    };
+    if (n <= 20) {
+      const items = document.createElement('div');
+      items.className = 'g-items';
+      items.style.gridTemplateColumns = `repeat(${Math.min(5, Math.max(1, n))}, auto)`;
+      for (let i = 0; i < n; i++) items.appendChild(mk(i >= n - cross));
+      g.appendChild(items);
+    } else {
+      const wrap = document.createElement('div');
+      wrap.className = 'g-tens';
+      const tens = Math.floor(n / 10), ones = n % 10;
+      for (let t = 0; t < tens; t++) {
+        const f = document.createElement('div');
+        f.className = 'ten-frame';
+        for (let i = 0; i < 10; i++) f.appendChild(mk(false));
+        wrap.appendChild(f);
+      }
+      if (ones) {
+        const items = document.createElement('div');
+        items.className = 'g-items';
+        items.style.gridTemplateColumns = `repeat(${Math.min(5, ones)}, auto)`;
+        for (let i = 0; i < ones; i++) items.appendChild(mk(false));
+        wrap.appendChild(items);
+      }
+      g.appendChild(wrap);
+    }
+    return g;
+  },
+  /* Tap-to-count: each tap numbers the icon and says the number aloud. */
+  countTap(it) {
+    if (it.classList.contains('counted')) return;
+    this.countN++;
+    it.dataset.n = this.countN;
+    it.classList.add('counted');
+    Sfx.tick(Math.min(this.countN, 20));
+    TTS.speak(String(this.countN), 'th-TH', { rate: 1 });
+  },
+  renderChoices() {
+    const box = $('#mathChoices');
+    box.innerHTML = '';
+    const ans = this.q.ans;
+    const set = new Set([ans]);
+    let guard = 0;
+    while (set.size < 4 && guard++ < 100) {
+      const d = rand(1, ans > 10 ? 5 : 3) * (Math.random() < 0.5 ? -1 : 1);
+      const c = ans + d;
+      if (c >= 0) set.add(c);
+    }
+    let k = 0;
+    while (set.size < 4) set.add(ans + 4 + k++);
+    shuffle([...set]).forEach(val => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.textContent = val;
+      b.addEventListener('click', () => this.check(val, b));
+      box.appendChild(b);
+    });
+  },
+  renderDisplay() {
+    const d = $('#ansDisplay');
+    d.textContent = this.typed || '';
+    d.classList.remove('ok');
+  },
+  key(k) {
+    if (this.locked) return;
+    Sfx.pop();
+    if (k === 'del') { this.typed = this.typed.slice(0, -1); this.renderDisplay(); return; }
+    if (k === 'ok') {
+      if (!this.typed) { showBubble('✏️', 'กดตัวเลขก่อนนะ'); TTS.speak('กดตัวเลขคำตอบก่อนนะ'); return; }
+      this.check(Number(this.typed), $('#ansDisplay'));
+      return;
+    }
+    if (this.typed.length >= 2) this.typed = this.typed.slice(1);
+    this.typed = (this.typed === '0' ? '' : this.typed) + k;
+    this.renderDisplay();
+    TTS.speak(this.typed, 'th-TH', { rate: 1 });
+  },
+  check(val, el) {
+    if (this.locked) return;
+    const { a, b, ans } = this.q;
+    if (val === ans) {
+      this.locked = true;
+      el.classList.add(el.id === 'ansDisplay' ? 'ok' : 'correct');
+      const qm = $('#qmark'); if (qm) { qm.textContent = ans; qm.classList.add('solved'); }
+      awardStar('math');
+      showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
+      TTS.speak(`${pick(PRAISE_TH)} ${a} ${this.opWord()} ${b} เท่ากับ ${ans}`, 'th-TH');
+      setTimeout(() => { this.next(); setTimeout(() => this.speakQuestion(), 300); }, 3200);
+    } else {
+      this.wrongs++;
+      Sfx.wrong();
+      if (el.id === 'ansDisplay') {
+        el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+        this.typed = ''; setTimeout(() => this.renderDisplay(), 450);
+      } else {
+        el.classList.add('wrong'); el.disabled = true;
+      }
+      TTS.speak(this.wrongs >= 2 ? 'ลองแตะนับรูปทีละอันดูนะ' : pick(ENCOURAGE_TH), 'th-TH');
+      if (this.wrongs >= 2) {
+        $('#mathHint').textContent = '💡 ลองแตะนับรูปทีละอัน แล้วตอบใหม่นะ';
+        const v = $('#mathVisual'); v.classList.remove('pulse'); void v.offsetWidth; v.classList.add('pulse');
+      }
+    }
+  }
+};
+
+/* =====================================================================
+ * THAI module: data
+ * ===================================================================== */
+const PRE_VOWELS = 'เแโใไ';
+const CONS_NAME = {
+  'ก': 'กอ ไก่', 'ข': 'ขอ ไข่', 'ค': 'คอ ควาย', 'ง': 'งอ งู', 'จ': 'จอ จาน', 'ช': 'ชอ ช้าง',
+  'ด': 'ดอ เด็ก', 'ต': 'ตอ เต่า', 'ท': 'ทอ ทหาร', 'น': 'นอ หนู', 'บ': 'บอ ใบไม้', 'ป': 'ปอ ปลา',
+  'ผ': 'ผอ ผึ้ง', 'พ': 'พอ พาน', 'ฟ': 'ฟอ ฟัน', 'ม': 'มอ ม้า', 'ย': 'ยอ ยักษ์', 'ร': 'รอ เรือ',
+  'ล': 'ลอ ลิง', 'ว': 'วอ แหวน', 'ส': 'สอ เสือ', 'ห': 'หอ หีบ', 'อ': 'ออ อ่าง'
+};
+const VOW_NAME = {
+  'า': 'สระอา', 'ี': 'สระอี', 'ู': 'สระอู', 'ุ': 'สระอุ', 'ิ': 'สระอิ',
+  'เ': 'สระเอ', 'แ': 'สระแอ', 'โ': 'สระโอ', 'ไ': 'สระไอ ไม้มลาย', 'ใ': 'สระใอ ไม้ม้วน'
+};
+const VOWEL_POOL = ['า', 'ี', 'ู', 'ิ', 'ุ', 'เ', 'แ', 'โ', 'ไ'];
+const CONS_POOL = Object.keys(CONS_NAME);
+const compose = (c, v) => PRE_VOWELS.includes(v) ? v + c : c + v;
+const vowelDisplay = v => PRE_VOWELS.includes(v) ? v + '◌' : '◌' + v;
+
+// Simple consonant + vowel words that can be shown as a picture.
+const SPELL_WORDS = [
+  { c: 'ป', v: 'ู', e: '🦀' }, { c: 'ง', v: 'ู', e: '🐍' }, { c: 'ห', v: 'ู', e: '👂' },
+  { c: 'ต', v: 'า', e: '👀' }, { c: 'ข', v: 'า', e: '🦵' }, { c: 'น', v: 'า', e: '🌾' },
+  { c: 'ย', v: 'า', e: '💊' }, { c: 'ช', v: 'า', e: '🍵' }, { c: 'ก', v: 'า', e: '🐦' },
+  { c: 'ผ', v: 'ี', e: '👻' }, { c: 'ด', v: 'ี', e: '👍' }, { c: 'ม', v: 'ี', e: '🙋' },
+  { c: 'ฟ', v: 'ไ', e: '🔥' }, { c: 'พ', v: 'แ', e: '🛶' }, { c: 'ห', v: 'ไ', e: '🏺' },
+  { c: 'ท', v: 'า', e: '🖌️' }, { c: 'ร', v: 'ู', e: '🕳️' }
+].map(w => ({ ...w, word: compose(w.c, w.v) }));
+
+const READ_WORDS = [
+  ['แม่', '👩'], ['พ่อ', '👨'], ['แมว', '🐱'], ['หมา', '🐶'], ['ไก่', '🐔'], ['ปลา', '🐟'],
+  ['ช้าง', '🐘'], ['เป็ด', '🦆'], ['ม้า', '🐴'], ['หมู', '🐷'], ['กบ', '🐸'], ['เต่า', '🐢'],
+  ['มด', '🐜'], ['ปู', '🦀'], ['งู', '🐍'], ['บ้าน', '🏠'], ['รถ', '🚗'], ['ไข่', '🥚'],
+  ['ข้าว', '🍚'], ['น้ำ', '💧'], ['ส้ม', '🍊'], ['กล้วย', '🍌'], ['ดาว', '⭐'], ['ดอกไม้', '🌸'],
+  ['ฝน', '🌧️'], ['ไฟ', '🔥'], ['ตา', '👀'], ['หนังสือ', '📚']
+].map(([w, e]) => ({ w, e }));
+
+/* =====================================================================
+ * THAI module: logic
+ * ===================================================================== */
+const ThaiGame = {
+  tab: 'spell', item: null, order: [], filled: { c: null, v: null }, locked: false,
+  readIdx: 0, practice: null,
+
+  init() {
+    $$('#scr-thai .tab').forEach(t => t.addEventListener('click', () => this.setTab(t.dataset.tab)));
+    $('#spellHear').addEventListener('click', () => this.sayTask());
+    $('#spellPic').addEventListener('click', () => this.sayTask());
+    $('#spellHint').addEventListener('click', () => this.hint());
+    $('#spellNext').addEventListener('click', () => { Sfx.pop(); this.nextSpell(true); });
+    $('#slotC').addEventListener('click', () => this.clearSlot('c'));
+    $('#slotV').addEventListener('click', () => this.clearSlot('v'));
+    $('#slotR').addEventListener('click', () => { if (this.filled.c && this.filled.v) TTS.speak(compose(this.filled.c, this.filled.v)); });
+
+    // Read-aloud
+    $('#readHear').addEventListener('click', () => this.sayRead());
+    $('#readWord').addEventListener('click', () => this.sayRead());
+    $('#readPic').addEventListener('click', () => this.sayRead());
+    $('#readPrev').addEventListener('click', () => { Sfx.pop(); this.gotoRead(this.readIdx - 1); });
+    $('#readNext').addEventListener('click', () => { Sfx.pop(); this.gotoRead(this.readIdx + 1); });
+    this.practice = makeSpeakPractice({
+      micBtn: $('#readMic'), statusEl: $('#readStatus'), selfBtn: $('#readSelf'), lang: 'th-TH',
+      idleText: 'กด 🔊 เพื่อฟัง แล้วกด 🎤 เพื่อพูดตามนะ',
+      getTarget: () => READ_WORDS[this.readIdx].w,
+      isMatch: thaiMatch,
+      onSuccess: () => {
+        const w = READ_WORDS[this.readIdx].w;
+        awardStar('thaiRead', 'read:' + w);
+        showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
+        setTimeout(() => TTS.speak(`${pick(PRAISE_TH)} ${w}`, 'th-TH'), 300);
+        this.renderReadCount();
+        const idx = this.readIdx;
+        setTimeout(() => { if (Screens.current === 'thai' && this.tab === 'read' && this.readIdx === idx) this.gotoRead(idx + 1); }, 3200);
+      }
+    });
+  },
+  enter() {
+    this.setTab(this.tab, true);
+  },
+  setTab(tab, silent) {
+    this.tab = tab;
+    Listener.stop();
+    $$('#scr-thai .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    $('#thaiSpell').classList.toggle('hidden', tab !== 'spell');
+    $('#thaiRead').classList.toggle('hidden', tab !== 'read');
+    if (!silent) Sfx.pop();
+    if (tab === 'spell') {
+      if (!this.item) this.nextSpell(false);
+      setTimeout(() => this.sayTask(), 350);
+    } else {
+      this.gotoRead(this.readIdx);
+    }
+  },
+
+  /* --- Spelling: consonant + vowel --- */
+  nextSpell(speak) {
+    if (!this.order.length) this.order = shuffle(SPELL_WORDS.slice());
+    let it = this.order.pop();
+    if (this.item && it.word === this.item.word && this.order.length) it = this.order.pop();
+    this.item = it;
+    this.filled = { c: null, v: null };
+    this.locked = false;
+    $('#spellPic').textContent = it.e;
+    this.renderSlots();
+    // Build trays: the right answer + 3 distractors each
+    const cons = shuffle([it.c, ...shuffle(CONS_POOL.filter(c => c !== it.c)).slice(0, 3)]);
+    const vows = shuffle([it.v, ...shuffle(VOWEL_POOL.filter(v => v !== it.v)).slice(0, 3)]);
+    this.buildTray($('#trayC'), cons, 'c');
+    this.buildTray($('#trayV'), vows, 'v');
+    if (speak) setTimeout(() => this.sayTask(), 200);
+  },
+  sayTask() {
+    if (!this.item) return;
+    TTS.speak(`หาตัวอักษร มาผสมเป็นคำว่า ${this.item.word}`, 'th-TH');
+  },
+  buildTray(tray, chars, type) {
+    tray.innerHTML = '';
+    chars.forEach(ch => {
+      const t = document.createElement('button');
+      t.className = 'tile' + (type === 'v' ? ' v' : '');
+      t.dataset.type = type;
+      t.dataset.ch = ch;
+      t.textContent = type === 'v' ? vowelDisplay(ch) : ch;
+      this.makeDraggable(t);
+      tray.appendChild(t);
+    });
+  },
+  /* Tiles can be tapped (auto-place) or dragged onto the matching slot. */
+  makeDraggable(tile) {
+    tile.addEventListener('pointerdown', e => {
+      if (this.locked) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY;
+      let ghost = null, dragging = false, hoverSlot = null;
+      try { tile.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      const r = tile.getBoundingClientRect();
+      const move = ev => {
+        if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) {
+          dragging = true;
+          ghost = tile.cloneNode(true);
+          ghost.classList.add('ghost');
+          ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+          document.body.appendChild(ghost);
+        }
+        if (dragging) {
+          ghost.style.left = (ev.clientX - r.width / 2) + 'px';
+          ghost.style.top = (ev.clientY - r.height / 2) + 'px';
+          const el = document.elementFromPoint(ev.clientX, ev.clientY);
+          const slot = el && el.closest('.slot[data-type]');
+          if (hoverSlot && hoverSlot !== slot) hoverSlot.classList.remove('drop-hover');
+          hoverSlot = slot;
+          if (slot) slot.classList.add('drop-hover');
+        }
+      };
+      const up = ev => {
+        tile.removeEventListener('pointermove', move);
+        tile.removeEventListener('pointerup', up);
+        tile.removeEventListener('pointercancel', up);
+        if (hoverSlot) hoverSlot.classList.remove('drop-hover');
+        if (ghost) ghost.remove();
+        if (ev.type === 'pointercancel') return;
+        if (dragging) {
+          const el = document.elementFromPoint(ev.clientX, ev.clientY);
+          const slot = el && el.closest('.slot[data-type]');
+          if (slot && slot.dataset.type === tile.dataset.type) this.place(tile);
+          else if (slot) {
+            Sfx.wrong();
+            const msg = tile.dataset.type === 'v' ? 'สระต้องใส่ช่องสระนะ' : 'พยัญชนะต้องใส่ช่องพยัญชนะนะ';
+            showBubble('🙂', msg); TTS.speak(msg);
+          }
+        } else {
+          this.place(tile);
+        }
+      };
+      tile.addEventListener('pointermove', move);
+      tile.addEventListener('pointerup', up);
+      tile.addEventListener('pointercancel', up);
+    });
+  },
+  place(tile) {
+    if (this.locked) return;
+    const type = tile.dataset.type, ch = tile.dataset.ch;
+    this.filled[type] = ch;
+    $$(`.tile[data-type="${type}"]`).forEach(t => t.classList.toggle('used', t === tile));
+    Sfx.pop();
+    this.renderSlots();
+    if (this.filled.c && this.filled.v) {
+      this.locked = true;
+      setTimeout(() => this.evaluate(), 350);
+    } else {
+      TTS.speak(type === 'c' ? CONS_NAME[ch] : VOW_NAME[ch], 'th-TH');
+    }
+  },
+  clearSlot(type) {
+    if (this.locked || !this.filled[type]) return;
+    this.filled[type] = null;
+    $$(`.tile[data-type="${type}"]`).forEach(t => t.classList.remove('used'));
+    Sfx.pop();
+    this.renderSlots();
+  },
+  renderSlots() {
+    const sc = $('#slotC'), sv = $('#slotV'), sr = $('#slotR');
+    sc.innerHTML = this.filled.c ? this.filled.c : '<span class="slot-label">พยัญชนะ</span>';
+    sv.innerHTML = this.filled.v ? vowelDisplay(this.filled.v) : '<span class="slot-label">สระ</span>';
+    sc.classList.toggle('filled', !!this.filled.c);
+    sv.classList.toggle('filled', !!this.filled.v);
+    sr.classList.remove('ok', 'bad');
+    sr.textContent = (this.filled.c && this.filled.v) ? compose(this.filled.c, this.filled.v) : '?';
+  },
+  evaluate() {
+    const it = this.item;
+    const made = compose(this.filled.c, this.filled.v);
+    const sr = $('#slotR');
+    sr.textContent = made;
+    if (made === it.word) {
+      sr.classList.add('ok');
+      awardStar('thaiSpell', 'spell:' + it.word);
+      showBubble(it.e, `${it.word} ถูกต้อง!`);
+      // Teach the spelling pattern: "ปอ ปลา - สระอู - ปู"
+      TTS.speak(`${CONS_NAME[it.c]} ${VOW_NAME[it.v]} ${it.word} ${pick(PRAISE_TH)}`, 'th-TH');
+      setTimeout(() => { if (Screens.current === 'thai' && this.item === it) this.nextSpell(true); }, 4200);
+    } else {
+      sr.classList.add('bad');
+      Sfx.wrong();
+      TTS.speak(`${made} ยังไม่ใช่นะ ลองใหม่อีกครั้ง`, 'th-TH');
+      setTimeout(() => {
+        if (this.item !== it) return;
+        if (this.filled.c !== it.c) this.filled.c = null;
+        if (this.filled.v !== it.v) this.filled.v = null;
+        ['c', 'v'].forEach(t => { if (!this.filled[t]) $$(`.tile[data-type="${t}"]`).forEach(x => x.classList.remove('used')); });
+        this.locked = false;
+        this.renderSlots();
+      }, 1300);
+    }
+  },
+  hint() {
+    if (!this.item) return;
+    Sfx.pop();
+    const it = this.item;
+    $$('.tile').forEach(t => {
+      t.classList.remove('glow');
+      if ((t.dataset.type === 'c' && t.dataset.ch === it.c && this.filled.c !== it.c) ||
+          (t.dataset.type === 'v' && t.dataset.ch === it.v && this.filled.v !== it.v)) {
+        void t.offsetWidth; t.classList.add('glow');
+      }
+    });
+    TTS.speak(`${it.word} ใช้ ${CONS_NAME[it.c]} กับ ${VOW_NAME[it.v]} ลองดูตัวที่กระพริบนะ`, 'th-TH');
+  },
+
+  /* --- Read aloud & repeat --- */
+  gotoRead(i) {
+    Listener.stop();
+    const n = READ_WORDS.length;
+    this.readIdx = (i + n) % n;
+    const it = READ_WORDS[this.readIdx];
+    $('#readPic').textContent = it.e;
+    $('#readWord').textContent = it.w;
+    this.renderReadCount();
+    this.practice.reset();
+    setTimeout(() => this.sayRead(), 250);
+  },
+  renderReadCount() {
+    const it = READ_WORDS[this.readIdx];
+    const done = Store.data.mastered['read:' + it.w] ? ' ✅' : '';
+    $('#readCount').textContent = `${this.readIdx + 1} / ${READ_WORDS.length}${done}`;
+  },
+  sayRead() {
+    TTS.speak(READ_WORDS[this.readIdx].w, 'th-TH', { rate: 0.7 });
+  }
+};
+
+/* =====================================================================
+ * ENGLISH module: line-art pictures (drawn with Canvas paths, 1000x1000)
+ * ===================================================================== */
+const LA = {
+  // Draw a path. With {front:true} we first erase earlier lines inside the
+  // shape so it looks like it sits in front (keeps fill regions clean).
+  path(c, fn, o = {}) {
+    if (o.front) {
+      c.save(); c.globalCompositeOperation = 'destination-out';
+      c.beginPath(); fn(c); c.fill(); c.restore();
+    }
+    c.beginPath(); fn(c);
+    if (o.fill) c.fill(); else c.stroke();
+  },
+  circle(c, x, y, r, o) { this.path(c, c => c.arc(x, y, r, 0, Math.PI * 2), o); },
+  ell(c, x, y, rx, ry, rot, o) { this.path(c, c => c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2), o); },
+  poly(c, pts, o) {
+    this.path(c, c => { c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }, o);
+  },
+  line(c, pts) {
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.stroke();
+  },
+  arc(c, x, y, r, a0, a1) { c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke(); },
+  dot(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+};
+const PI = Math.PI;
+
+const PICTURES = [
+  {
+    id: 'apple', word: 'APPLE', th: 'แอปเปิ้ล', e: '🍎',
+    draw(c) {
+      LA.path(c, c => {
+        c.moveTo(500, 300);
+        c.bezierCurveTo(420, 230, 170, 230, 170, 490);
+        c.bezierCurveTo(170, 730, 330, 880, 430, 870);
+        c.bezierCurveTo(470, 866, 480, 850, 500, 850);
+        c.bezierCurveTo(520, 850, 530, 866, 570, 870);
+        c.bezierCurveTo(670, 880, 830, 730, 830, 490);
+        c.bezierCurveTo(830, 230, 580, 230, 500, 300);
+        c.closePath();
+      });
+      LA.path(c, c => { c.moveTo(488, 298); c.quadraticCurveTo(480, 210, 445, 140); c.lineTo(482, 122); c.quadraticCurveTo(522, 210, 520, 292); c.closePath(); });
+      LA.ell(c, 618, 200, 95, 42, -0.45);
+      LA.line(c, [[563, 227], [673, 173]]);
+      LA.arc(c, 330, 480, 100, PI * 1.05, PI * 1.4);
+    }
+  },
+  {
+    id: 'cat', word: 'CAT', th: 'แมว', e: '🐱',
+    draw(c) {
+      LA.ell(c, 500, 880, 220, 110);                         // body
+      LA.poly(c, [[300, 350], [265, 105], [450, 265]]);       // ears
+      LA.poly(c, [[700, 350], [735, 105], [550, 265]]);
+      LA.poly(c, [[318, 300], [290, 175], [398, 262]]);
+      LA.poly(c, [[682, 300], [710, 175], [602, 262]]);
+      LA.ell(c, 500, 520, 290, 250, 0, { front: true });     // head
+      LA.ell(c, 390, 470, 48, 62); LA.ell(c, 610, 470, 48, 62);
+      LA.ell(c, 398, 482, 20, 32, 0, { fill: true }); LA.ell(c, 602, 482, 20, 32, 0, { fill: true });
+      LA.poly(c, [[470, 575], [530, 575], [500, 610]], { fill: true });
+      LA.path(c, c => { c.moveTo(500, 610); c.quadraticCurveTo(495, 665, 440, 655); c.moveTo(500, 610); c.quadraticCurveTo(505, 665, 560, 655); });
+      LA.line(c, [[340, 590], [170, 560]]); LA.line(c, [[340, 620], [165, 640]]);
+      LA.line(c, [[660, 590], [830, 560]]); LA.line(c, [[660, 620], [835, 640]]);
+    }
+  },
+  {
+    id: 'sun', word: 'SUN', th: 'ดวงอาทิตย์', e: '☀️',
+    draw(c) {
+      for (let i = 0; i < 12; i++) {
+        const a = i * PI / 6 + PI / 12;
+        LA.poly(c, [
+          [500 + 240 * Math.cos(a - 0.14), 500 + 240 * Math.sin(a - 0.14)],
+          [500 + 410 * Math.cos(a), 500 + 410 * Math.sin(a)],
+          [500 + 240 * Math.cos(a + 0.14), 500 + 240 * Math.sin(a + 0.14)]
+        ]);
+      }
+      LA.circle(c, 500, 500, 200);
+      LA.arc(c, 430, 480, 32, PI * 1.1, PI * 1.9);
+      LA.arc(c, 570, 480, 32, PI * 1.1, PI * 1.9);
+      LA.arc(c, 500, 530, 85, PI * 0.15, PI * 0.85);
+      LA.circle(c, 395, 575, 26); LA.circle(c, 605, 575, 26);
+    }
+  },
+  {
+    id: 'fish', word: 'FISH', th: 'ปลา', e: '🐟',
+    draw(c) {
+      LA.poly(c, [[690, 500], [910, 330], [865, 500], [910, 670]]); // tail
+      LA.ell(c, 440, 500, 300, 190, 0, { front: true });           // body
+      LA.path(c, c => { c.moveTo(330, 323); c.quadraticCurveTo(450, 165, 570, 329); });
+      LA.path(c, c => { c.moveTo(420, 689); c.quadraticCurveTo(500, 800, 540, 679); });
+      LA.circle(c, 270, 450, 42); LA.dot(c, 278, 452, 18);
+      LA.arc(c, 195, 525, 30, PI * 0.1, PI * 0.6);
+      LA.arc(c, 300, 500, 120, -PI * 0.3, PI * 0.3);
+      [[470, 440], [560, 440], [515, 520], [605, 520], [470, 600], [560, 600]].forEach(([x, y]) => LA.arc(c, x, y, 36, -PI * 0.5, PI * 0.5));
+      LA.circle(c, 110, 240, 32); LA.circle(c, 155, 140, 20); LA.circle(c, 100, 70, 14);
+    }
+  },
+  {
+    id: 'car', word: 'CAR', th: 'รถยนต์', e: '🚗',
+    draw(c) {
+      LA.path(c, c => {
+        c.moveTo(120, 620); c.lineTo(120, 505); c.quadraticCurveTo(122, 462, 175, 455);
+        c.lineTo(305, 448); c.lineTo(385, 330); c.lineTo(640, 330); c.lineTo(735, 448);
+        c.lineTo(835, 462); c.quadraticCurveTo(890, 472, 890, 530); c.lineTo(890, 620);
+        c.lineTo(815, 620); c.arc(720, 620, 95, 0, PI, true);
+        c.lineTo(385, 620); c.arc(290, 620, 95, 0, PI, true);
+        c.closePath();
+      });
+      LA.poly(c, [[335, 448], [405, 360], [500, 360], [500, 448]]);
+      LA.poly(c, [[535, 448], [535, 360], [625, 360], [698, 448]]);
+      LA.line(c, [[517, 470], [517, 590]]);
+      LA.line(c, [[545, 495], [585, 495]]);
+      LA.circle(c, 855, 515, 22);
+      LA.circle(c, 720, 620, 86); LA.circle(c, 720, 620, 32);
+      LA.circle(c, 290, 620, 86); LA.circle(c, 290, 620, 32);
+      LA.line(c, [[50, 712], [950, 712]]);
+    }
+  },
+  {
+    id: 'house', word: 'HOUSE', th: 'บ้าน', e: '🏠',
+    draw(c) {
+      LA.path(c, c => { c.moveTo(640, 340); c.lineTo(640, 200); c.lineTo(720, 200); c.lineTo(720, 410); });
+      LA.poly(c, [[230, 470], [770, 470], [770, 870], [230, 870]]);
+      LA.poly(c, [[170, 480], [500, 180], [830, 480]], { front: true });
+      LA.circle(c, 500, 370, 45);
+      LA.poly(c, [[440, 870], [440, 670], [560, 670], [560, 870]]);
+      LA.dot(c, 538, 775, 11);
+      [[290, 560], [600, 560]].forEach(([x, y]) => {
+        LA.poly(c, [[x, y], [x + 110, y], [x + 110, y + 100], [x, y + 100]]);
+        LA.line(c, [[x + 55, y], [x + 55, y + 100]]);
+        LA.line(c, [[x, y + 50], [x + 110, y + 50]]);
+      });
+      LA.line(c, [[110, 870], [890, 870]]);
+    }
+  },
+  {
+    id: 'flower', word: 'FLOWER', th: 'ดอกไม้', e: '🌸',
+    draw(c) {
+      LA.poly(c, [[485, 520], [515, 520], [515, 930], [485, 930]]);
+      LA.ell(c, 405, 760, 92, 40, -0.5);
+      LA.ell(c, 595, 700, 92, 40, 0.5);
+      LA.path(c, c => {
+        for (let k = 0; k <= 360; k += 2) {
+          const t = k * PI / 180;
+          const r = 165 + 110 * Math.abs(Math.cos(3 * t));
+          const x = 500 + r * Math.cos(t), y = 380 + r * Math.sin(t);
+          if (k === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.closePath();
+      }, { front: true });
+      for (let k = 0; k < 6; k++) {
+        const t = PI / 6 + k * PI / 3;
+        LA.line(c, [[500 + 92 * Math.cos(t), 380 + 92 * Math.sin(t)], [500 + 168 * Math.cos(t), 380 + 168 * Math.sin(t)]]);
+      }
+      LA.circle(c, 500, 380, 92);
+      LA.dot(c, 470, 362, 11); LA.dot(c, 530, 362, 11);
+      LA.arc(c, 500, 385, 40, PI * 0.2, PI * 0.8);
+      LA.line(c, [[150, 930], [850, 930]]);
+    }
+  },
+  {
+    id: 'star', word: 'STAR', th: 'ดาว', e: '⭐',
+    draw(c) {
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 175 : 410;
+        const a = -PI / 2 + i * PI / 5;
+        pts.push([500 + r * Math.cos(a), 540 + r * Math.sin(a)]);
+      }
+      LA.poly(c, pts);
+      LA.ell(c, 445, 510, 17, 28, 0, { fill: true }); LA.ell(c, 555, 510, 17, 28, 0, { fill: true });
+      LA.arc(c, 500, 570, 55, PI * 0.15, PI * 0.85);
+      LA.circle(c, 405, 595, 22); LA.circle(c, 595, 595, 22);
+      LA.line(c, [[130, 150], [130, 230]]); LA.line(c, [[90, 190], [170, 190]]);
+      LA.line(c, [[870, 130], [870, 210]]); LA.line(c, [[830, 170], [910, 170]]);
+    }
+  },
+  {
+    id: 'tree', word: 'TREE', th: 'ต้นไม้', e: '🌳',
+    draw(c) {
+      LA.poly(c, [[445, 930], [465, 560], [535, 560], [555, 930]]);
+      LA.path(c, c => {
+        c.moveTo(260, 560);
+        c.bezierCurveTo(150, 540, 150, 380, 260, 360);
+        c.bezierCurveTo(240, 220, 400, 160, 480, 220);
+        c.bezierCurveTo(540, 130, 720, 160, 730, 280);
+        c.bezierCurveTo(860, 300, 870, 500, 760, 560);
+        c.bezierCurveTo(720, 640, 580, 640, 540, 600);
+        c.bezierCurveTo(480, 640, 320, 640, 260, 560);
+        c.closePath();
+      }, { front: true });
+      LA.circle(c, 380, 410, 30); LA.circle(c, 590, 320, 30);
+      LA.circle(c, 660, 470, 30); LA.circle(c, 470, 510, 30);
+      LA.line(c, [[150, 930], [850, 930]]);
+      LA.line(c, [[250, 930], [235, 890]]); LA.line(c, [[265, 930], [270, 885]]);
+      LA.line(c, [[740, 930], [725, 890]]); LA.line(c, [[755, 930], [760, 885]]);
+    }
+  },
+  {
+    id: 'ball', word: 'BALL', th: 'ลูกบอล', e: '⚽',
+    draw(c) {
+      LA.circle(c, 500, 500, 330);
+      LA.path(c, c => { c.moveTo(500, 170); c.bezierCurveTo(330, 330, 330, 670, 500, 830); });
+      LA.path(c, c => { c.moveTo(500, 170); c.bezierCurveTo(670, 330, 670, 670, 500, 830); });
+      LA.path(c, c => { c.moveTo(170, 500); c.quadraticCurveTo(500, 600, 830, 500); });
+    }
+  }
+];
+
+const PALETTE = ['#ff3b30', '#ff9500', '#ffcc00', '#a8e05f', '#34c759', '#5ac8fa',
+                 '#007aff', '#af52de', '#ff6fb5', '#a0522d', '#ffd7b5', '#4a4a4a'];
+const SIZES = [16, 34, 64];
+
+/* =====================================================================
+ * ENGLISH module: coloring logic
+ * ===================================================================== */
+const EngGame = {
+  W: 1000, H: 1000, idx: 0, tool: 'fill', color: PALETTE[0], size: SIZES[1],
+  undo: [], dirty: false, saved: {}, mask: null, loaded: false, last: null,
+  cc: null, cctx: null, lc: null, lctx: null, practice: null,
+
+  init() {
+    this.cc = $('#colorCanvas');
+    this.cctx = this.cc.getContext('2d', { willReadFrequently: true });
+    this.lc = $('#lineCanvas');
+    this.lctx = this.lc.getContext('2d', { willReadFrequently: true });
+
+    // Picture strip
+    const strip = $('#picStrip');
+    PICTURES.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'pic-btn'; b.textContent = p.e; b.dataset.i = i;
+      b.setAttribute('aria-label', p.word);
+      b.addEventListener('click', () => { Sfx.pop(); this.loadPic(i); });
+      strip.appendChild(b);
+    });
+    // Palette
+    const pal = $('#palette');
+    PALETTE.forEach(col => {
+      const s = document.createElement('button');
+      s.className = 'swatch'; s.style.background = col; s.dataset.color = col;
+      s.addEventListener('click', () => {
+        this.color = col;
+        if (this.tool === 'eraser') this.setTool('fill');
+        this.refreshTools(); Sfx.pop();
+      });
+      pal.appendChild(s);
+    });
+    // Brush sizes
+    const sr = $('#sizeRow');
+    SIZES.forEach(sz => {
+      const b = document.createElement('button');
+      b.className = 'size-btn'; b.dataset.size = sz;
+      const d = Math.round(8 + (sz / 64) * 26);
+      b.innerHTML = `<i style="width:${d}px;height:${d}px"></i>`;
+      b.addEventListener('click', () => {
+        this.size = sz;
+        if (this.tool === 'fill') this.setTool('brush');
+        this.refreshTools(); Sfx.pop();
+      });
+      sr.appendChild(b);
+    });
+    $$('#toolRow button').forEach(b => b.addEventListener('click', () => { this.setTool(b.dataset.tool); Sfx.pop(); }));
+    $('#btnUndo').addEventListener('click', () => this.doUndo());
+    $('#btnClearColor').addEventListener('click', () => this.clearColors());
+    $('#btnSavePic').addEventListener('click', () => this.savePicture());
+    $('#btnDoneColor').addEventListener('click', () => this.finish());
+    $('#engHear').addEventListener('click', () => this.sayWord());
+
+    // Drawing / filling
+    bindPointerDraw(this.cc, {
+      toLocal: (e, r) => ({ x: (e.clientX - r.left) * this.W / r.width, y: (e.clientY - r.top) * this.H / r.height }),
+      down: (p, e) => this.down(p, e),
+      move: (p, e) => this.move(p, e),
+      up: () => { this.last = null; }
+    });
+
+    this.practice = makeSpeakPractice({
+      micBtn: $('#engMic'), statusEl: $('#engStatus'), selfBtn: $('#engSelf'), lang: 'en-US',
+      idleText: 'กด 🔊 ฟังคำศัพท์ แล้วกด 🎤 พูดตามนะ',
+      getTarget: () => PICTURES[this.idx].word.toLowerCase(),
+      isMatch: enMatch,
+      onSuccess: () => {
+        const p = PICTURES[this.idx];
+        awardStar('engSpeak', 'say:' + p.id);
+        showBubble(p.e, `Great! ${p.word}`);
+        setTimeout(() => TTS.speak(`Great job! ${p.word.toLowerCase()}!`, 'en-US'), 300);
+      }
+    });
+
+    if ('ResizeObserver' in window) new ResizeObserver(() => this.fitBoard()).observe($('#boardWrap'));
+    window.addEventListener('resize', () => this.fitBoard());
+    this.refreshTools();
+  },
+  enter() {
+    requestAnimationFrame(() => this.fitBoard());
+    if (!this.loaded) this.loadPic(0);
+    else setTimeout(() => this.sayWord(), 300);
+  },
+  fitBoard() {
+    const w = $('#boardWrap');
+    const s = Math.floor(Math.min(w.clientWidth, w.clientHeight));
+    if (s > 50) { const b = $('#board'); b.style.width = s + 'px'; b.style.height = s + 'px'; }
+  },
+  setTool(t) { this.tool = t; this.refreshTools(); },
+  refreshTools() {
+    $$('#toolRow button').forEach(b => b.classList.toggle('active', b.dataset.tool === this.tool));
+    $$('#palette .swatch').forEach(s => s.classList.toggle('active', s.dataset.color === this.color && this.tool !== 'eraser'));
+    $$('#sizeRow .size-btn').forEach(s => s.classList.toggle('active', Number(s.dataset.size) === this.size && this.tool !== 'fill'));
+  },
+
+  loadPic(i) {
+    Listener.stop();
+    if (this.loaded) {
+      // Keep the current artwork in memory for this session
+      try { this.saved[PICTURES[this.idx].id] = this.cc.toDataURL('image/png'); } catch (e) { /* ignore */ }
+    }
+    this.idx = i;
+    const p = PICTURES[i];
+    this.loaded = true;
+    this.undo = []; this.dirty = false;
+    const c = this.cctx;
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, this.W, this.H);
+    if (this.saved[p.id]) {
+      const img = new Image();
+      img.onload = () => { if (this.idx === i) c.drawImage(img, 0, 0); };
+      img.src = this.saved[p.id];
+    }
+    this.drawLineArt(p);
+    // Word card
+    $('#engWord').innerHTML = p.word.split('').map(ch => `<span>${ch}</span>`).join('');
+    $$('#engWord span').forEach(sp => sp.addEventListener('click', () => {
+      sp.classList.remove('tap'); void sp.offsetWidth; sp.classList.add('tap');
+      TTS.speak(sp.textContent, 'en-US', { rate: 0.8 });
+    }));
+    $('#engTh').textContent = `${p.e} ${p.th}`;
+    this.practice.reset();
+    this.refreshStrip();
+    setTimeout(() => this.sayWord(), 250);
+  },
+  refreshStrip() {
+    $$('#picStrip .pic-btn').forEach((b, k) => {
+      b.classList.toggle('active', k === this.idx);
+      b.classList.toggle('done', !!Store.data.mastered['color:' + PICTURES[k].id]);
+    });
+    const act = $('#picStrip .pic-btn.active');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+  },
+  sayWord() {
+    const p = PICTURES[this.idx];
+    // Title-case reads more naturally than ALL CAPS for TTS engines
+    TTS.speak(p.word.charAt(0) + p.word.slice(1).toLowerCase(), 'en-US', { rate: 0.75 });
+  },
+  drawLineArt(p) {
+    const c = this.lctx;
+    c.clearRect(0, 0, this.W, this.H);
+    c.save();
+    c.lineWidth = 14; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#2d2a3e'; c.fillStyle = '#2d2a3e';
+    p.draw(c);
+    c.restore();
+    // Boundary mask for flood fill: solid parts of the line-art block the fill.
+    const d = c.getImageData(0, 0, this.W, this.H).data;
+    const m = new Uint8Array(this.W * this.H);
+    for (let i = 0, j = 3; i < m.length; i++, j += 4) m[i] = d[j] > 110 ? 1 : 0;
+    this.mask = m;
+  },
+  pushUndo() {
+    try {
+      this.undo.push(this.cctx.getImageData(0, 0, this.W, this.H));
+      if (this.undo.length > 8) this.undo.shift();
+    } catch (e) { /* ignore */ }
+  },
+  doUndo() {
+    const img = this.undo.pop();
+    if (!img) { showBubble('🙂', 'ย้อนไม่ได้แล้วจ้า'); return; }
+    this.cctx.putImageData(img, 0, 0);
+    Sfx.pop();
+  },
+  clearColors() {
+    this.pushUndo();
+    this.cctx.fillStyle = '#ffffff';
+    this.cctx.fillRect(0, 0, this.W, this.H);
+    this.dirty = false;
+    Sfx.pop();
+    showBubble('🧽', 'ล้างแล้ว เริ่มใหม่ได้เลย!');
+  },
+  down(p, e) {
+    this.pushUndo();
+    if (this.tool === 'fill') {
+      const ok = this.floodFill(Math.round(p.x), Math.round(p.y), this.color);
+      if (ok) { this.dirty = true; Sfx.pop(); } else this.undo.pop();
+      return;
+    }
+    this.last = p;
+    this.dirty = true;
+    const c = this.cctx;
+    c.fillStyle = this.tool === 'eraser' ? '#ffffff' : this.color;
+    c.beginPath(); c.arc(p.x, p.y, this.brushW(e) / 2, 0, PI * 2); c.fill();
+  },
+  move(p, e) {
+    if (!this.last || this.tool === 'fill') return;
+    const c = this.cctx;
+    c.strokeStyle = this.tool === 'eraser' ? '#ffffff' : this.color;
+    c.lineWidth = this.brushW(e); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(this.last.x, this.last.y); c.lineTo(p.x, p.y); c.stroke();
+    this.last = p;
+  },
+  brushW(e) {
+    const base = this.tool === 'eraser' ? Math.max(this.size, 40) : this.size;
+    return (e && e.pointerType === 'pen' && e.pressure > 0) ? base * (0.6 + 0.8 * e.pressure) : base;
+  },
+
+  /* Scanline flood fill on the color layer, bounded by the line-art mask. */
+  floodFill(x0, y0, hex) {
+    const W = this.W, H = this.H;
+    if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return false;
+    const mask = this.mask;
+    if (mask[y0 * W + x0]) return false;
+    const img = this.cctx.getImageData(0, 0, W, H);
+    const d = img.data;
+    const fr = parseInt(hex.slice(1, 3), 16), fg = parseInt(hex.slice(3, 5), 16), fb = parseInt(hex.slice(5, 7), 16);
+    const p0 = (y0 * W + x0) * 4;
+    const sr = d[p0], sg = d[p0 + 1], sb = d[p0 + 2];
+    if (Math.abs(sr - fr) + Math.abs(sg - fg) + Math.abs(sb - fb) < 12) return false;
+    const TOL = 120;
+    const seen = new Uint8Array(W * H);
+    const match = i => {
+      if (seen[i] || mask[i]) return false;
+      const p = i * 4;
+      return Math.abs(d[p] - sr) + Math.abs(d[p + 1] - sg) + Math.abs(d[p + 2] - sb) <= TOL;
+    };
+    const paint = i => { const p = i * 4; d[p] = fr; d[p + 1] = fg; d[p + 2] = fb; d[p + 3] = 255; seen[i] = 1; };
+    const stack = [x0, y0];
+    while (stack.length) {
+      const y = stack.pop(); let x = stack.pop();
+      let i = y * W + x;
+      if (!match(i)) continue;
+      while (x > 0 && match(i - 1)) { x--; i--; }
+      let up = false, down = false;
+      while (x < W && match(i)) {
+        paint(i);
+        if (y > 0) {
+          if (match(i - W)) { if (!up) { stack.push(x, y - 1); up = true; } } else up = false;
+        }
+        if (y < H - 1) {
+          if (match(i + W)) { if (!down) { stack.push(x, y + 1); down = true; } } else down = false;
+        }
+        x++; i++;
+      }
+    }
+    // Grow the fill a few pixels underneath the line-art so no white halo remains.
+    let frontier = seen;
+    for (let pass = 0; pass < 4; pass++) {
+      const next = new Uint8Array(W * H);
+      let any = false;
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1, i = y * W + 1; x < W - 1; x++, i++) {
+          if (!mask[i] || seen[i]) continue;
+          if (frontier[i - 1] || frontier[i + 1] || frontier[i - W] || frontier[i + W]) { next[i] = 1; any = true; }
+        }
+      }
+      if (!any) break;
+      for (let i = 0; i < next.length; i++) if (next[i]) paint(i);
+      frontier = next;
+    }
+    this.cctx.putImageData(img, 0, 0);
+    return true;
+  },
+
+  compositeDataURL() {
+    const out = document.createElement('canvas');
+    out.width = this.W; out.height = this.H;
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, this.W, this.H);
+    o.drawImage(this.cc, 0, 0); o.drawImage(this.lc, 0, 0);
+    return out.toDataURL('image/png');
+  },
+  savePicture() {
+    Sfx.pop();
+    const url = this.compositeDataURL();
+    const p = PICTURES[this.idx];
+    openModal(`
+      <h3>📷 รูป ${p.word} ของหนู</h3>
+      <img class="save-img" src="${url}" alt="${p.word}">
+      <div style="text-align:center;font-size:18px;color:var(--muted)">ผู้ปกครอง: กดค้างที่รูป แล้วเลือก "บันทึกลงในรูปภาพ"</div>
+      <a class="pill-btn" style="text-align:center;text-decoration:none;color:inherit" href="${url}" download="${p.id}-coloring.png">⬇️ ดาวน์โหลดรูป</a>
+    `);
+  },
+  finish() {
+    const p = PICTURES[this.idx];
+    if (!this.dirty) {
+      showBubble('🎨', 'ลองระบายสีก่อนนะ');
+      TTS.speak('ลองระบายสีก่อนนะ', 'th-TH');
+      return;
+    }
+    this.dirty = false;
+    awardStar('engColor', 'color:' + p.id);
+    showBubble(p.e, `สวยมาก! ${p.word}`);
+    TTS.speak(`Wow! Beautiful ${p.word.toLowerCase()}!`, 'en-US');
+    this.refreshStrip();
+  }
+};
+
+/* =====================================================================
+ * Modal & parent settings
+ * ===================================================================== */
+function openModal(html) {
+  $('#modalBody').innerHTML = html;
+  $('#modal').classList.remove('hidden');
+}
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalBody').innerHTML = ''; }
+
+function openSettings() {
+  const d = Store.data, s = d.settings;
+  const micState = Listener.supported ? '✅ รองรับ' : '❌ ไม่รองรับในเบราว์เซอร์นี้';
+  const ttsState = TTS.supported ? '✅ รองรับ' : '❌ ไม่รองรับ';
+  openModal(`
+    <h3>⚙️ สำหรับผู้ปกครอง</h3>
+    <div class="stat-grid">
+      <div class="stat">ดาวทั้งหมด<b>⭐ ${d.stars}</b></div>
+      <div class="stat">คณิตศาสตร์<b>${d.done.math || 0}</b></div>
+      <div class="stat">ไทย: ผสมคำ<b>${d.done.thaiSpell || 0}</b></div>
+      <div class="stat">ไทย: อ่านออกเสียง<b>${d.done.thaiRead || 0}</b></div>
+      <div class="stat">อังกฤษ: ระบายสี<b>${d.done.engColor || 0}</b></div>
+      <div class="stat">อังกฤษ: พูดคำศัพท์<b>${d.done.engSpeak || 0}</b></div>
+    </div>
+    <div class="set-row">🔔 เสียงเอฟเฟกต์
+      <button class="pill-btn" id="setSound">${s.sound ? '🔊 เปิด' : '🔇 ปิด'}</button></div>
+    <div class="set-row">🗣️ ความเร็วเสียงพูด
+      <span><button class="pill-btn" data-rate="0.8">🐢 ช้า</button>
+      <button class="pill-btn" data-rate="1">🐇 ปกติ</button></span></div>
+    <div class="set-row">🎤 ไมโครโฟน (Speech Recognition): ${micState}<br>🔊 เสียงพูด (Text-to-Speech): ${ttsState}</div>
+    <button class="pill-btn hold-btn" id="setReset"><div class="fill"></div><span>🗑️ กดค้าง 2 วินาที เพื่อล้างดาวและความคืบหน้า</span></button>
+  `);
+  const markRate = () => $$('#modalBody [data-rate]').forEach(b => {
+    b.style.background = Number(b.dataset.rate) === Number(s.rate) ? 'var(--thai)' : '#fff';
+    b.style.color = Number(b.dataset.rate) === Number(s.rate) ? '#fff' : 'inherit';
+  });
+  markRate();
+  $$('#modalBody [data-rate]').forEach(b => b.addEventListener('click', () => {
+    s.rate = Number(b.dataset.rate); Store.save(); markRate();
+    TTS.speak('สวัสดีจ้า', 'th-TH');
+  }));
+  $('#setSound').addEventListener('click', e => {
+    s.sound = !s.sound; Store.save();
+    e.currentTarget.textContent = s.sound ? '🔊 เปิด' : '🔇 ปิด';
+    Sfx.pop();
+  });
+  // Hold-to-reset prevents accidental resets by little fingers.
+  const rb = $('#setReset');
+  let timer = null;
+  const startHold = e => {
+    e.preventDefault();
+    rb.classList.add('holding');
+    timer = setTimeout(() => {
+      Store.reset();
+      updateStars(true);
+      ThaiGame.renderReadCount && ThaiGame.readIdx !== undefined && ThaiGame.renderReadCount();
+      EngGame.loaded && EngGame.refreshStrip();
+      closeModal();
+      showBubble('🧹', 'ล้างความคืบหน้าแล้ว');
+    }, 2000);
+  };
+  const endHold = () => { rb.classList.remove('holding'); clearTimeout(timer); };
+  rb.addEventListener('pointerdown', startHold);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => rb.addEventListener(t, endHold));
+}
+
+/* =====================================================================
+ * Screen navigation
+ * ===================================================================== */
+const Screens = {
+  current: 'home',
+  titles: { home: 'หนูน้อยเรียนสนุก', math: '🔢 คณิตศาสตร์', thai: '🔤 ภาษาไทย', eng: '🎨 English ระบายสี' },
+  show(name) {
+    Listener.stop();
+    TTS.stop();
+    this.current = name;
+    $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + name));
+    $('#title').textContent = this.titles[name];
+    $('#btnHome').classList.toggle('invisible', name === 'home');
+    $('#btnSettings').classList.toggle('invisible', name !== 'home');
+    if (name === 'math') MathGame.enter();
+    if (name === 'thai') ThaiGame.enter();
+    if (name === 'eng') EngGame.enter();
+    if (name === 'home') updateStars(false);
+  }
+};
+
+/* =====================================================================
+ * PWA helpers: generate PNG home-screen icon + inline manifest at runtime
+ * ===================================================================== */
+function setupPwaAssets() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 512, 512);
+    g.addColorStop(0, '#ffd166'); g.addColorStop(1, '#ff8fab');
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    x.font = '320px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('🦉', 256, 280);
+    const png = c.toDataURL('image/png');
+    $('#appleIcon').href = png;
+    const manifest = {
+      name: 'หนูน้อยเรียนสนุก', short_name: 'เรียนสนุก',
+      start_url: location.href.split('#')[0], scope: location.href.split('#')[0].replace(/[^/]*$/, ''),
+      display: 'standalone', orientation: 'any',
+      background_color: '#fff4d1', theme_color: '#ffd166',
+      icons: [{ src: png, sizes: '512x512', type: 'image/png' }]
+    };
+    $('#manifestLink').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+  } catch (e) { console.warn('PWA assets failed', e); }
+}
+
+/* =====================================================================
+ * App bootstrap
+ * ===================================================================== */
+function boot() {
+  Store.load();
+  TTS.init();
+  Confetti.init();
+  setupPwaAssets();
+  MathGame.init();
+  ThaiGame.init();
+  EngGame.init();
+  updateStars(false);
+
+  // Global iPad guards: no pinch-zoom / double-tap zoom / rubber-band scroll.
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  // (Double-tap zoom is disabled via CSS touch-action:manipulation, so fast taps still register.)
+  document.addEventListener('touchmove', e => {
+    if (!e.target.closest('.scroll-y, .eng-panel, .pic-strip, .visual, .modal-box')) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('.save-img')) e.preventDefault(); });
+  // Re-activate audio after returning from background
+  document.addEventListener('pointerdown', () => {
+    if (Sfx.ctx && Sfx.ctx.state !== 'running') Sfx.ctx.resume();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { TTS.stop(); Listener.stop(); }
+  });
+
+  // Navigation
+  $$('[data-go]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); Screens.show(b.dataset.go); }));
+  $('#btnHome').addEventListener('click', () => { Sfx.pop(); Screens.show('home'); });
+  $('#btnSettings').addEventListener('click', () => { Sfx.pop(); openSettings(); });
+  $('#modalClose').addEventListener('click', () => { Sfx.pop(); closeModal(); });
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+  $('#starCount').addEventListener('click', () => {
+    TTS.speak(`หนูได้ ${Store.data.stars} ดาวแล้ว เก่งมาก`, 'th-TH');
+    showBubble('⭐', `${Store.data.stars} ดาว!`);
+  });
+
+  // Install tip on iOS when not launched from the Home Screen
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !standalone) $('#installTip').classList.remove('hidden');
+
+  // Start button: this user gesture unlocks Web Audio + SpeechSynthesis on iPadOS.
+  $('#startBtn').addEventListener('click', () => {
+    Sfx.unlock();
+    if (TTS.supported) {
+      TTS.voices = speechSynthesis.getVoices() || TTS.voices;
+      TTS.speak('สวัสดีจ้า มาเรียนกันเถอะ', 'th-TH');
+    }
+    Sfx.correct();
+    const sp = $('#splash');
+    sp.style.transition = 'opacity .4s';
+    sp.style.opacity = '0';
+    setTimeout(() => sp.remove(), 420);
+    Confetti.burst(60);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
