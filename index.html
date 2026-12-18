@@ -357,9 +357,10 @@ main{position:relative; flex:1 1 auto; min-height:0;}
 .size-row .lbl{font-size:16px; font-weight:800; color:var(--muted);}
 
 /* ===================== Home: extra subjects ===================== */
-.subject-grid.many{grid-auto-rows:minmax(250px,1fr); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.subject-grid.many{grid-auto-rows:minmax(250px,auto); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.subject-grid.many .s-name{font-size:clamp(28px,3.4vw,40px);} .subject-grid.many .s-emoji{font-size:clamp(60px,8vw,90px);}
 @media (orientation:portrait){
-  .subject-grid.many{grid-template-columns:1fr 1fr; grid-auto-rows:minmax(230px,1fr);}
+  .subject-grid.many{grid-template-columns:1fr 1fr; grid-auto-rows:minmax(230px,auto);}
   .subject-grid.many .subject-card{flex-direction:column; justify-content:center; text-align:center; padding:16px;}
   .subject-grid.many .s-text{align-items:center;}
 }
@@ -375,6 +376,28 @@ main{position:relative; flex:1 1 auto; min-height:0;}
 .quiz-choices .text-choice{font-size:clamp(26px,3.6vw,42px); padding:10px;}
 .quiz-choices .emoji-choice{font-size:clamp(60px,8vw,90px);}
 .pack-word{font-size:clamp(60px,9vw,110px); color:var(--accent);}
+.quiz-emoji.many{font-size:clamp(44px,6.2vw,76px); letter-spacing:4px; text-align:center; max-width:94%; line-height:1.25;}
+/* Extra activity tabs merged into the built-in screens */
+.screen.extra-mode > :not(.subj-tabs):not(.extra-panel){display:none !important;}
+.screen:not(.extra-mode) > .extra-panel{display:none;}
+.subj-tabs{justify-content:flex-start; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px 4px 6px; scrollbar-width:none; gap:10px;}
+.subj-tabs::-webkit-scrollbar{display:none;}
+.subj-tabs .tab{flex:0 0 auto; white-space:nowrap; padding:8px 18px; min-height:50px; font-size:clamp(17px,2vw,22px);}
+.subj-tabs .tab:first-child{margin-left:auto;} .subj-tabs .tab:last-child{margin-right:auto;}
+#packTabs{justify-content:flex-start; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px 4px 8px; scrollbar-width:none;}
+#packTabs::-webkit-scrollbar{display:none;}
+#packTabs .tab{flex:0 0 auto; white-space:nowrap; padding:10px 20px; font-size:clamp(18px,2.1vw,23px);}
+#packTabs .tab:first-child{margin-left:auto;} #packTabs .tab:last-child{margin-right:auto;}
+.trace-card{flex:1; display:flex; flex-direction:column; gap:10px; min-height:0;}
+.trace-top{display:flex; align-items:center; justify-content:center; gap:16px; flex:0 0 auto;}
+.trace-emoji{font-size:clamp(48px,6vw,70px); cursor:pointer;}
+.trace-word{font-size:clamp(34px,4.6vw,54px); font-weight:900; color:var(--accent); cursor:pointer;}
+.trace-wrap{position:relative; flex:1; min-height:200px; border-radius:22px; background:#fff; border:4px dashed var(--accent); overflow:hidden;}
+.trace-wrap canvas{position:absolute; inset:0; width:100%; height:100%;}
+#traceInk{touch-action:none; cursor:crosshair;}
+.trace-bottom{display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; flex:0 0 auto;}
+.trace-bottom .round-btn{width:62px; height:62px; font-size:28px;}
+.big-action.trace-done{background:linear-gradient(180deg,#7bd88f,#2fb85a); box-shadow:0 8px 0 #1f8a40; min-width:150px; font-size:24px; padding:12px 18px;}
 
 /* ===================== Parent dashboard ===================== */
 .parent-body{flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; display:flex; flex-direction:column; gap:14px; padding:2px 2px 24px; width:100%; max-width:980px; margin:0 auto; -webkit-user-select:text; user-select:text;}
@@ -1679,7 +1702,8 @@ const CONS_NAME = {
 };
 const VOW_NAME = {
   'า': 'สระอา', 'ี': 'สระอี', 'ู': 'สระอู', 'ุ': 'สระอุ', 'ิ': 'สระอิ',
-  'เ': 'สระเอ', 'แ': 'สระแอ', 'โ': 'สระโอ', 'ไ': 'สระไอ ไม้มลาย', 'ใ': 'สระใอ ไม้ม้วน'
+  'เ': 'สระเอ', 'แ': 'สระแอ', 'โ': 'สระโอ', 'ไ': 'สระไอ ไม้มลาย', 'ใ': 'สระใอ ไม้ม้วน',
+  'ะ': 'สระอะ', 'ำ': 'สระอำ', 'แ◌ะ': 'สระแอะ', 'เ◌ะ': 'สระเอะ', 'เ◌าะ': 'สระเอาะ', 'เ◌ีย': 'สระเอีย'
 };
 const VOWEL_POOL = ['า', 'ี', 'ู', 'ิ', 'ุ', 'เ', 'แ', 'โ', 'ไ'];
 const CONS_POOL = Object.keys(CONS_NAME);
@@ -1697,7 +1721,10 @@ const SPELL_WORDS = [
   { c: 'ย', v: 'า', e: '💊' }, { c: 'ช', v: 'า', e: '🍵' }, { c: 'ก', v: 'า', e: '🐦' },
   { c: 'ผ', v: 'ี', e: '👻' }, { c: 'ด', v: 'ี', e: '👍' }, { c: 'ม', v: 'ี', e: '🙋' },
   { c: 'ฟ', v: 'ไ', e: '🔥' }, { c: 'พ', v: 'แ', e: '🛶' }, { c: 'ห', v: 'ไ', e: '🏺' },
-  { c: 'ท', v: 'า', e: '🖌️' }, { c: 'ร', v: 'ู', e: '🕳️' }
+  { c: 'ท', v: 'า', e: '🖌️' }, { c: 'ร', v: 'ู', e: '🕳️' },
+  // From the homework notebook: สระแอะ / สระเอะ / สระเอาะ / สระเอีย / สระอำ
+  { c: 'พ', v: 'แ◌ะ', e: '🐐' }, { c: 'ก', v: 'แ◌ะ', e: '🐑' }, { c: 'ต', v: 'เ◌ะ', e: '⚽' },
+  { c: 'ก', v: 'เ◌าะ', e: '🏝️' }, { c: 'ป', v: 'เ◌ีย', e: '👧' }, { c: 'ท', v: 'ำ', e: '🛠️' }
 ].map(w => ({ ...w, word: compose(w.c, w.v) }));
 
 const READ_WORDS = [
@@ -1705,7 +1732,11 @@ const READ_WORDS = [
   ['ช้าง', '🐘'], ['เป็ด', '🦆'], ['ม้า', '🐴'], ['หมู', '🐷'], ['กบ', '🐸'], ['เต่า', '🐢'],
   ['มด', '🐜'], ['ปู', '🦀'], ['งู', '🐍'], ['บ้าน', '🏠'], ['รถ', '🚗'], ['ไข่', '🥚'],
   ['ข้าว', '🍚'], ['น้ำ', '💧'], ['ส้ม', '🍊'], ['กล้วย', '🍌'], ['ดาว', '⭐'], ['ดอกไม้', '🌸'],
-  ['ฝน', '🌧️'], ['ไฟ', '🔥'], ['ตา', '👀'], ['หนังสือ', '📚']
+  ['ฝน', '🌧️'], ['ไฟ', '🔥'], ['ตา', '👀'], ['หนังสือ', '📚'],
+  // Words from the homework notebook
+  ['มะระ', '🥒'], ['กระทะ', '🍳'], ['กะลา', '🥥'], ['ตะกร้า', '🧺'], ['ตะปู', '🔩'], ['กระทง', '🪷'],
+  ['ศาลา', '🛖'], ['ขวดยา', '💊'], ['ปากกา', '🖊️'], ['จำปี', '🌼'], ['เรือใบ', '⛵'], ['รถไฟ', '🚂'],
+  ['ส้มตำ', '🥗'], ['กุ้ง', '🦐'], ['แพะ', '🐐'], ['แกะ', '🐑'], ['เกาะ', '🏝️'], ['โต๊ะ', '🪑']
 ].map(([w, e]) => ({ w, e }));
 // Built-in copies: lesson packs append to the live arrays above.
 const BUILTIN_SPELL = SPELL_WORDS.slice();
@@ -2564,10 +2595,19 @@ function drawSvgLineArt(c, markup) {
 const Packs = {
   key: 'kidsLearningApp.packs.v1',
   list: [],
+  builtin: [], // packs shipped inside the app (cannot be removed)
   load() {
     try { const l = JSON.parse(localStorage.getItem(this.key) || '[]'); this.list = Array.isArray(l) ? l : []; }
     catch (e) { this.list = []; }
+    this.builtin = BUILTIN_PACKS.map(o => {
+      const r = this.validate(o);
+      if (!r.pack || r.warnings.length) console.warn('Built-in pack problem', o.id, r.errors, r.warnings);
+      return r.pack;
+    }).filter(Boolean);
+    const ids = this.builtin.map(p => p.id);
+    this.list = this.list.filter(p => p && !ids.includes(p.id));
   },
+  all() { return this.builtin.concat(this.list); },
   save() {
     try { localStorage.setItem(this.key, JSON.stringify(this.list)); return true; }
     catch (e) { return false; }
@@ -2635,7 +2675,7 @@ const Packs = {
         if (!A || typeof A !== 'object') return;
         const aid = slug(A.id) || ('a' + ai);
         const type = A.type, lang = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(A.lang || '') ? A.lang : 'th-TH';
-        const act = { id: aid, type, title: str(A.title, 30) || (type === 'quiz' ? 'ตอบคำถาม' : 'พูดตาม'), lang, items: [] };
+        const act = { id: aid, type, title: str(A.title, 30) || ({ quiz: 'ตอบคำถาม', speak: 'พูดตาม', trace: 'คัดลายมือ' }[type] || 'กิจกรรม'), lang, items: [] };
         if (type === 'quiz') {
           items(A.items, aw).forEach((it, i) => {
             const q = str(it && it.q, 120);
@@ -2653,7 +2693,13 @@ const Packs = {
             if (!w) { warnings.push(`${aw}.items[${i}]: ต้องมี w (คำที่ให้พูด)`); return; }
             act.items.push({ w, e: str(it.e, 16), th: str(it.th, 40), say: str(it.say, 80) });
           });
-        } else { warnings.push(`${aw}: ชนิด "${type}" ยังไม่รองรับ (ใช้ได้: quiz, speak)`); return; }
+        } else if (type === 'trace') {
+          items(A.items, aw).forEach((it, i) => {
+            const w = str(it && it.w, 16);
+            if (!w) { warnings.push(`${aw}.items[${i}]: ต้องมี w (ตัวอักษรหรือคำที่ให้คัด)`); return; }
+            act.items.push({ w, e: str(it.e, 16), th: str(it.th, 40), say: str(it.say, 80) });
+          });
+        } else { warnings.push(`${aw}: ชนิด "${type}" ยังไม่รองรับ (ใช้ได้: quiz, speak, trace)`); return; }
         if (act.items.length) subj.activities.push(act);
       });
       if (subj.activities.length) pack.subjects.push(subj);
@@ -2679,6 +2725,7 @@ const Packs = {
   install(obj) {
     const { pack, errors, warnings } = this.validate(obj);
     if (!pack) return { ok: false, errors, warnings };
+    if (this.builtin.some(p => p.id === pack.id)) return { ok: false, errors: [`"id" ซ้ำกับบทเรียนที่มีในแอปอยู่แล้ว (${pack.id}) กรุณาเปลี่ยน id`], warnings };
     const prev = this.list.slice();
     const updated = this.list.some(p => p.id === pack.id);
     this.list = this.list.filter(p => p.id !== pack.id).concat(pack);
@@ -2690,7 +2737,7 @@ const Packs = {
 
   subjects() {
     const out = [];
-    this.list.forEach(p => (p.subjects || []).forEach(S => out.push({ ...S, sid: `${p.id}--${S.id}`, packId: p.id })));
+    this.all().forEach(p => (p.subjects || []).forEach(S => out.push({ ...S, sid: `${p.id}--${S.id}`, packId: p.id })));
     return out;
   },
   subject(sid) { return this.subjects().find(S => S.sid === sid) || null; },
@@ -2700,7 +2747,7 @@ const Packs = {
     SPELL_WORDS.splice(0, SPELL_WORDS.length, ...BUILTIN_SPELL);
     READ_WORDS.splice(0, READ_WORDS.length, ...BUILTIN_READ);
     PICTURES.splice(0, PICTURES.length, ...BUILTIN_PICTURES);
-    this.list.forEach(p => (p.lessons || []).forEach(L => {
+    this.all().forEach(p => (p.lessons || []).forEach(L => {
       if (L.subject === 'thai' && L.type === 'spell') L.items.forEach(it => SPELL_WORDS.push({ ...it, word: compose(it.c, it.v) }));
       if (L.subject === 'thai' && L.type === 'read') L.items.forEach(it => READ_WORDS.push({ w: it.w, e: it.e }));
       if (L.subject === 'eng' && L.type === 'color') L.items.forEach(it => {
@@ -2725,7 +2772,7 @@ const Home = {
     $('#helloText').textContent = name ? `สวัสดีจ้า น้อง${name}! วันนี้อยากเรียนอะไรดี?` : 'สวัสดีจ้า! วันนี้อยากเรียนอะไรดี?';
     const grid = $('#subjectGrid');
     $$('.pack-card', grid).forEach(c => c.remove());
-    Packs.subjects().forEach(S => {
+    Packs.subjects().filter(S => !Packs.builtin.some(p => p.id === S.packId)).forEach(S => {
       const b = document.createElement('button');
       b.className = 'subject-card pack-card';
       b.dataset.sid = S.sid;
@@ -2741,11 +2788,130 @@ const Home = {
 };
 
 /* =====================================================================
+ * Handwriting practice (คัดลายมือ): trace a dotted word, then check that
+ * the ink covers the letters without wandering too far away.
+ * ===================================================================== */
+const Trace = {
+  guide: null, ink: null, gx: null, ix: null, word: '', lang: 'th-TH',
+  strokes: [], cur: null, locked: false, cssW: 0, cssH: 0, dpr: 1, font: 100, ro: null,
+  start(word, lang) {
+    this.word = word; this.lang = lang; this.strokes = []; this.cur = null; this.locked = false; this.cssW = 0;
+    this.guide = $('#traceGuide'); this.ink = $('#traceInk');
+    this.gx = this.guide.getContext('2d'); this.ix = this.ink.getContext('2d');
+    bindPointerDraw(this.ink, {
+      toLocal: (e, r) => ({ x: e.clientX - r.left, y: e.clientY - r.top }),
+      down: p => { if (this.locked) return; this.cur = [p]; this.strokes.push(this.cur); this.redraw(); },
+      move: p => {
+        if (!this.cur) return;
+        const last = this.cur[this.cur.length - 1];
+        if (Math.hypot(p.x - last.x, p.y - last.y) < 1) return;
+        this.cur.push(p); this.seg(this.ix, last, p);
+      },
+      up: () => { this.cur = null; }
+    });
+    if (this.ro) this.ro.disconnect();
+    if ('ResizeObserver' in window) { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.ink); }
+    requestAnimationFrame(() => this.resize());
+  },
+  fontFor(ctx, w, h) {
+    ctx.font = `700 100px ${this.family()}`;
+    const m = ctx.measureText(this.word).width || 100;
+    return Math.max(30, Math.min(h * 0.58, (w * 0.86) / m * 100));
+  },
+  family() { return getComputedStyle(document.body).fontFamily || 'sans-serif'; },
+  resize() {
+    if (!this.ink || !this.ink.isConnected) { if (this.ro) this.ro.disconnect(); return; }
+    const r = this.ink.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (this.cssW === r.width && this.cssH === r.height) return;
+    if (this.cssW > 0) {
+      const sx = r.width / this.cssW, sy = r.height / this.cssH;
+      this.strokes.forEach(st => st.forEach(p => { p.x *= sx; p.y *= sy; }));
+    }
+    this.cssW = r.width; this.cssH = r.height; this.dpr = dpr;
+    [this.guide, this.ink].forEach(c => { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); });
+    this.gx.setTransform(dpr, 0, 0, dpr, 0, 0); this.ix.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.font = this.fontFor(this.gx, r.width, r.height);
+    this.drawGuide(); this.redraw();
+  },
+  // Writing lines + the word as a pale, dotted outline (like a handwriting book).
+  drawGuide() {
+    const c = this.gx, w = this.cssW, h = this.cssH, f = this.font;
+    c.clearRect(0, 0, w, h);
+    const mid = h * 0.52;
+    c.strokeStyle = '#cfe3f7'; c.lineWidth = 2; c.setLineDash([]);
+    [mid - f * 0.5, mid + f * 0.36].forEach(y => { c.beginPath(); c.moveTo(12, y); c.lineTo(w - 12, y); c.stroke(); });
+    c.strokeStyle = '#e8d7f5'; c.setLineDash([10, 10]);
+    c.beginPath(); c.moveTo(12, mid - f * 0.07); c.lineTo(w - 12, mid - f * 0.07); c.stroke();
+    this.textPath(c, '#efe9f7', '#a996d6', Math.max(2, f * 0.025), [f * 0.06, f * 0.07]);
+  },
+  textPath(c, fill, stroke, lw, dash) {
+    c.save();
+    c.font = `700 ${this.font}px ${this.family()}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const x = this.cssW / 2, y = this.cssH * 0.52;
+    if (fill) { c.fillStyle = fill; c.fillText(this.word, x, y); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.setLineDash(dash || []); c.lineJoin = 'round'; c.strokeText(this.word, x, y); }
+    c.restore();
+  },
+  penWidth() { return Math.max(9, this.font * 0.085); },
+  seg(c, a, b) {
+    c.strokeStyle = '#2d6cdf'; c.lineWidth = this.penWidth(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+  },
+  paintInk(c) {
+    this.strokes.forEach(st => {
+      c.fillStyle = '#2d6cdf';
+      c.beginPath(); c.arc(st[0].x, st[0].y, this.penWidth() / 2, 0, Math.PI * 2); c.fill();
+      for (let i = 1; i < st.length; i++) this.seg(c, st[i - 1], st[i]);
+    });
+  },
+  redraw() {
+    const c = this.ix;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ink.width, this.ink.height); c.restore();
+    this.paintInk(c);
+  },
+  undo() { if (this.locked) return; this.strokes.pop(); this.redraw(); },
+  clear() { if (this.locked) return; this.strokes = []; this.redraw(); },
+  lock() { this.locked = true; },
+  /* Compare the ink with the letters on a small offscreen grid.
+     Returns 'empty', 'ok' or 'more'. */
+  check() {
+    if (!this.strokes.length) return 'empty';
+    const S = 0.35, W = Math.max(1, Math.round(this.cssW * S)), H = Math.max(1, Math.round(this.cssH * S));
+    const mk = () => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.scale(S, S); return c; };
+    const g = mk(), near = mk(), ink = mk();
+    this.textPath(g, '#000', null);
+    this.textPath(near, '#000', '#000', this.font * 0.22); // letters + a generous margin
+    this.paintInk(ink);
+    const gd = g.getImageData(0, 0, W, H).data, nd = near.getImageData(0, 0, W, H).data, id = ink.getImageData(0, 0, W, H).data;
+    let G = 0, C = 0, I = 0, O = 0;
+    for (let k = 3; k < gd.length; k += 4) {
+      const inG = gd[k] > 100, inI = id[k] > 60;
+      if (inG) { G++; if (inI) C++; }
+      if (inI) { I++; if (nd[k] < 60) O++; }
+    }
+    if (!G || I < 6) return 'empty';
+    return (C / G >= 0.42 && O / I <= 0.38) ? 'ok' : 'more';
+  }
+};
+
+/* =====================================================================
  * Generic player for imported subjects (quiz + listen & repeat)
  * ===================================================================== */
 const PackGame = {
-  sid: null, S: null, ai: 0, idx: 0, locked: false,
+  sid: null, S: null, ai: 0, idx: 0, locked: false, panelId: 'packPanel', screen: 'pack',
+  // Play one activity of a subject inside another screen's panel (used by Merge).
+  play(sid, ai, panelId, screen) {
+    this.sid = sid; this.S = Packs.subject(sid); this.panelId = panelId; this.screen = screen;
+    this.ai = ai; this.idx = 0;
+    $('#' + panelId).style.setProperty('--accent', this.S.color);
+    this.render();
+  },
   open(sid) {
+    this.panelId = 'packPanel'; this.screen = 'pack';
+    if (sid !== this.sid) this.ai = 0; // start each subject on its first activity
     this.sid = sid;
     this.S = Packs.subject(sid);
     const tabs = $('#packTabs');
@@ -2753,7 +2919,7 @@ const PackGame = {
     this.S.activities.forEach((a, i) => {
       const b = document.createElement('button');
       b.className = 'tab';
-      b.textContent = (a.type === 'quiz' ? '❓ ' : '🗣️ ') + a.title;
+      b.textContent = ({ quiz: '❓ ', speak: '🗣️ ', trace: '✏️ ' }[a.type] || '') + a.title;
       b.addEventListener('click', () => { Sfx.pop(); this.setAct(i); });
       tabs.appendChild(b);
     });
@@ -2769,22 +2935,57 @@ const PackGame = {
     this.render();
   },
   go(i) { const n = this.act.items.length; this.idx = (i + n) % n; this.render(); },
-  stillHere(idx, ai) { return Screens.current === 'pack' && this.idx === idx && this.ai === ai; },
+  stillHere(idx, ai) {
+    const pn = $('#' + this.panelId);
+    return Screens.current === this.screen && !!pn && pn.offsetParent !== null && this.idx === idx && this.ai === ai;
+  },
   render() {
     Listener.stop();
     this.locked = false;
-    const A = this.act, it = A.items[this.idx], panel = $('#packPanel');
+    const A = this.act, it = A.items[this.idx], panel = $('#' + this.panelId), P = '#' + this.panelId;
     const done = Store.data.mastered[this.key()] ? ' ✅' : '';
     const nav = `<div class="nav-row"><button class="round-btn" data-nav="-1" aria-label="ก่อนหน้า">◀️</button>
       <div class="read-count">${this.idx + 1} / ${A.items.length}${done}</div>
       <button class="round-btn" data-nav="1" aria-label="ถัดไป">▶️</button></div>`;
     if (A.type === 'quiz') {
       panel.innerHTML = `<div class="card quiz-card">
-        ${it.e ? `<div class="big-emoji quiz-emoji" data-say>${esc(it.e)}</div>` : ''}
+        ${it.e ? `<div class="big-emoji quiz-emoji${Array.from(it.e.replace(/\ufe0f/g, '')).length > 3 ? ' many' : ''}" data-say>${esc(it.e)}</div>` : ''}
         <div class="quiz-top"><div class="quiz-q" data-say>${esc(it.q)}</div><button class="round-btn" data-say aria-label="ฟังคำถาม">🔊</button></div>
         <div class="quiz-choices">${it.choices.map((c, k) => `<button class="choice ${isEmojiOnly(c) && Array.from(c.replace(/\ufe0f/g, '')).length <= 2 ? 'emoji-choice' : 'text-choice'}" data-k="${k}">${esc(c)}</button>`).join('')}</div>
         ${nav}</div>`;
-      $$('#packPanel .choice').forEach(b => b.addEventListener('click', () => this.answer(Number(b.dataset.k), b)));
+      $$(P + ' .choice').forEach(b => b.addEventListener('click', () => this.answer(Number(b.dataset.k), b)));
+      setTimeout(() => this.say(), 250);
+    } else if (A.type === 'trace') {
+      panel.innerHTML = `<div class="card trace-card">
+        <div class="trace-top">${it.e ? `<span class="trace-emoji" data-say>${esc(it.e)}</span>` : ''}
+          <div class="trace-word" data-say>${esc(it.w)}</div>${it.th ? `<div class="eng-th">${esc(it.th)}</div>` : ''}
+          <button class="round-btn" data-say aria-label="ฟัง">🔊</button></div>
+        <div class="trace-wrap" id="traceWrap"><canvas id="traceGuide"></canvas><canvas id="traceInk"></canvas></div>
+        <div class="trace-bottom"><button class="round-btn" data-nav="-1" aria-label="ก่อนหน้า">◀️</button>
+          <button class="round-btn" id="traceUndo" aria-label="ย้อนกลับ">↩️</button>
+          <button class="round-btn" id="traceClear" aria-label="ลบทั้งหมด">🧽</button>
+          <button class="big-action trace-done" id="traceDone">✅ เสร็จแล้ว</button>
+          <div class="read-count">${this.idx + 1} / ${A.items.length}${done}</div>
+          <button class="round-btn" data-nav="1" aria-label="ถัดไป">▶️</button></div></div>`;
+      const idx = this.idx, ai = this.ai;
+      Trace.start(it.w, A.lang);
+      $('#traceDone').addEventListener('click', () => {
+        const r = Trace.check();
+        if (r === 'empty') { Sfx.wrong(); TTS.speak('ลองเขียนทับเส้นประก่อนนะ', 'th-TH'); return; }
+        if (r === 'ok') {
+          Trace.lock();
+          awardStar('pack:' + this.sid, this.key(idx), it.w);
+          showBubble(it.e || pick(PRAISE_EMOJI), 'เขียนสวยมาก!');
+          TTS.speak('เขียนสวยมาก เก่งจังเลย', 'th-TH');
+          setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2600);
+        } else {
+          Sfx.wrong();
+          Store.logEvent('pack:' + this.sid, `คัด ${it.w} (ยังไม่ทับเส้น)`, false);
+          TTS.speak('เกือบแล้ว ลองเขียนให้ทับเส้นประอีกนิดนะ', 'th-TH');
+        }
+      });
+      $('#traceUndo').addEventListener('click', () => { Sfx.pop(); Trace.undo(); });
+      $('#traceClear').addEventListener('click', () => { Sfx.pop(); Trace.clear(); });
       setTimeout(() => this.say(), 250);
     } else {
       panel.innerHTML = `<div class="card read-card">
@@ -2808,12 +3009,13 @@ const PackGame = {
       }).reset();
       setTimeout(() => this.say(), 250);
     }
-    $$('#packPanel [data-say]').forEach(b => b.addEventListener('click', () => this.say()));
-    $$('#packPanel [data-nav]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); this.go(this.idx + Number(b.dataset.nav)); }));
+    $$(P + ' [data-say]').forEach(b => b.addEventListener('click', () => this.say()));
+    $$(P + ' [data-nav]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); this.go(this.idx + Number(b.dataset.nav)); }));
   },
   say() {
     const A = this.act, it = A.items[this.idx];
     if (A.type === 'quiz') TTS.speak(it.say || it.q, A.lang);
+    else if (A.type === 'trace') TTS.speak(it.say || (A.lang.startsWith('th') ? `คัดคำว่า ${it.w}` : it.w), A.lang, { rate: 0.75 });
     else TTS.speak(it.say || it.w, A.lang, { rate: A.lang.startsWith('th') ? 0.7 : 0.75 });
   },
   answer(k, btn) {
@@ -3126,6 +3328,194 @@ const Parent = {
   }
 };
 
+/* =====================================================================
+ * Built-in extra activities (based on the child's K3 homework notebook).
+ * They are merged into the Math / Thai / English screens as extra tabs
+ * (see Merge below) and cannot be removed by parents.
+ * ===================================================================== */
+const q3 = (q, choices, answer, e, say) => ({ q, choices, answer, e, say });
+const BUILTIN_PACKS = [{
+  format: 'kids-learning-pack', version: 1, id: 'core-k3', title: 'แบบฝึกเพิ่ม อ.3 (ในแอป)',
+  subjects: [
+    {
+      id: 'math', name: 'คณิตศาสตร์ (แบบฝึก)', icon: '🔢', color: '#f4a261', desc: 'นับ • เติมเลข • = ≠ • + −',
+      activities: [
+        { id: 'count', type: 'quiz', title: 'นับภาพ', lang: 'th-TH', items: [
+          q3('มีกี่อัน?', ['3', '4', '5'], '4', '🍎🍎🍎🍎', 'แอปเปิ้ลมีกี่ผล'),
+          q3('มีกี่อัน?', ['2', '3', '4'], '3', '💛💛💛', 'หัวใจมีกี่ดวง'),
+          q3('มีกี่อัน?', ['5', '6', '7'], '5', '🎈🎈🎈🎈🎈', 'ลูกโป่งมีกี่ลูก'),
+          q3('มีกี่อัน?', ['6', '7', '8'], '7', '🍦🍦🍦🍦🍦🍦🍦', 'ไอศกรีมมีกี่แท่ง'),
+          q3('มีกี่อัน?', ['6', '8', '9'], '8', '🔺🔺🔺🔺🔺🔺🔺🔺', 'สามเหลี่ยมมีกี่รูป'),
+          q3('มีกี่อัน?', ['4', '5', '6'], '6', '⭐⭐⭐⭐⭐⭐', 'ดาวมีกี่ดวง')
+        ] },
+        { id: 'next', type: 'quiz', title: 'เติมเลขที่หายไป', lang: 'th-TH', items: [
+          q3('1 , ? , 3', ['2', '4', '5'], '2', '', 'หนึ่ง อะไร สาม'),
+          q3('4 , 5 , ?', ['3', '6', '7'], '6', '', 'สี่ ห้า อะไร'),
+          q3('7 , 8 , ?', ['9', '10', '6'], '9', '', 'เจ็ด แปด อะไร'),
+          q3('10 , ? , 12', ['13', '11', '9'], '11', '', 'สิบ อะไร สิบสอง'),
+          q3('13 , 14 , ?', ['15', '12', '16'], '15', '', 'สิบสาม สิบสี่ อะไร'),
+          q3('16 , ? , 18', ['19', '17', '15'], '17', '', 'สิบหก อะไร สิบแปด')
+        ] },
+        { id: 'eq', type: 'quiz', title: '= หรือ ≠', lang: 'th-TH', items: [
+          q3('9 ☐ 6', ['=', '≠'], '≠', '', 'เก้า กับ หก เท่ากันไหม'),
+          q3('8 ☐ 8', ['=', '≠'], '=', '', 'แปด กับ แปด เท่ากันไหม'),
+          q3('7 ☐ 7', ['=', '≠'], '=', '', 'เจ็ด กับ เจ็ด เท่ากันไหม'),
+          q3('10 ☐ 12', ['=', '≠'], '≠', '', 'สิบ กับ สิบสอง เท่ากันไหม'),
+          q3('3 ☐ 3', ['=', '≠'], '=', '', 'สาม กับ สาม เท่ากันไหม'),
+          q3('5 ☐ 2', ['=', '≠'], '≠', '', 'ห้า กับ สอง เท่ากันไหม')
+        ] },
+        { id: 'sign', type: 'quiz', title: '+ หรือ −', lang: 'th-TH', items: [
+          q3('5 ☐ 2 = 7', ['+', '−'], '+', '', 'ห้า อะไร สอง เท่ากับ เจ็ด บวกหรือลบ'),
+          q3('4 ☐ 4 = 8', ['+', '−'], '+', '', 'สี่ อะไร สี่ เท่ากับ แปด บวกหรือลบ'),
+          q3('9 ☐ 3 = 6', ['+', '−'], '−', '', 'เก้า อะไร สาม เท่ากับ หก บวกหรือลบ'),
+          q3('8 ☐ 5 = 3', ['+', '−'], '−', '', 'แปด อะไร ห้า เท่ากับ สาม บวกหรือลบ'),
+          q3('7 ☐ 2 = 9', ['+', '−'], '+', '', 'เจ็ด อะไร สอง เท่ากับ เก้า บวกหรือลบ')
+        ] },
+        { id: 'missing', type: 'quiz', title: 'เติมตัวเลขให้ถูก', lang: 'th-TH', items: [
+          q3('5 + ? = 8', ['2', '3', '4'], '3', '', 'ห้า บวก อะไร เท่ากับ แปด'),
+          q3('6 + ? = 10', ['4', '5', '3'], '4', '', 'หก บวก อะไร เท่ากับ สิบ'),
+          q3('9 + ? = 13', ['3', '4', '5'], '4', '', 'เก้า บวก อะไร เท่ากับ สิบสาม'),
+          q3('10 + ? = 16', ['5', '6', '7'], '6', '', 'สิบ บวก อะไร เท่ากับ สิบหก'),
+          q3('13 + ? = 17', ['3', '4', '5'], '4', '', 'สิบสาม บวก อะไร เท่ากับ สิบเจ็ด')
+        ] },
+        { id: 'max', type: 'quiz', title: 'เลขไหนมากที่สุด', lang: 'th-TH', items: [
+          q3('เลขไหนมากที่สุด?', ['2', '3', '4'], '4', '🏆', 'สอง สาม สี่ เลขไหนมากที่สุด'),
+          q3('เลขไหนมากที่สุด?', ['4', '6', '2'], '6', '🏆', 'สี่ หก สอง เลขไหนมากที่สุด'),
+          q3('เลขไหนมากที่สุด?', ['7', '5', '3'], '7', '🏆', 'เจ็ด ห้า สาม เลขไหนมากที่สุด'),
+          q3('เลขไหนมากที่สุด?', ['10', '12', '8'], '12', '🏆', 'สิบ สิบสอง แปด เลขไหนมากที่สุด'),
+          q3('เลขไหนมากที่สุด?', ['6', '8', '4'], '8', '🏆', 'หก แปด สี่ เลขไหนมากที่สุด')
+        ] },
+        { id: 'sub', type: 'quiz', title: 'หาผลลบ', lang: 'th-TH', items: [
+          q3('7 − 3 = ?', ['4', '3', '5'], '4', '', 'เจ็ด ลบ สาม เท่ากับเท่าไหร่'),
+          q3('9 − 2 = ?', ['6', '7', '8'], '7', '', 'เก้า ลบ สอง เท่ากับเท่าไหร่'),
+          q3('7 − 1 = ?', ['6', '5', '8'], '6', '', 'เจ็ด ลบ หนึ่ง เท่ากับเท่าไหร่'),
+          q3('5 − 4 = ?', ['2', '1', '0'], '1', '', 'ห้า ลบ สี่ เท่ากับเท่าไหร่'),
+          q3('8 − 6 = ?', ['3', '2', '4'], '2', '', 'แปด ลบ หก เท่ากับเท่าไหร่')
+        ] },
+        { id: 'write', type: 'trace', title: 'คัดตัวเลข', lang: 'th-TH', items:
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map(w => ({ w, say: `เขียนเลข ${w}` })) }
+      ]
+    },
+    {
+      id: 'thai', name: 'ภาษาไทย (แบบฝึก)', icon: 'กขค', color: '#e76f51', desc: 'สระ • เติมสระ • คัดคำ',
+      activities: [
+        { id: 'vowel', type: 'quiz', title: 'คำนี้ใช้สระอะไร', lang: 'th-TH', items: [
+          q3('มะระ', ['◌ะ', '◌า', 'เ◌'], '◌ะ', '🥒', 'มะระ ใช้สระอะไร'),
+          q3('มานา', ['◌ะ', '◌า', '◌ู'], '◌า', '👧', 'มานา ใช้สระอะไร'),
+          q3('เกเร', ['เ◌', 'แ◌', '◌ำ'], 'เ◌', '😜', 'เกเร ใช้สระอะไร'),
+          q3('ทำ', ['◌ำ', '◌า', '◌ู'], '◌ำ', '🛠️', 'ทำ ใช้สระอะไร'),
+          q3('ดูปู', ['◌ิ', '◌ู', '◌า'], '◌ู', '🦀', 'ดูปู ใช้สระอะไร'),
+          q3('ปิ่น', ['◌ี', '◌ิ', '◌ุ'], '◌ิ', '📌', 'ปิ่น ใช้สระอะไร'),
+          q3('กุ้ง', ['◌ุ', '◌ู', '◌ิ'], '◌ุ', '🦐', 'กุ้ง ใช้สระอะไร'),
+          q3('เปีย', ['เ◌ีย', 'เ◌', '◌ี'], 'เ◌ีย', '👧', 'เปีย ใช้สระอะไร'),
+          q3('แพะ', ['แ◌ะ', 'เ◌ะ', 'แ◌'], 'แ◌ะ', '🐐', 'แพะ ใช้สระอะไร'),
+          q3('เตะ', ['แ◌ะ', 'เ◌ะ', 'โ◌ะ'], 'เ◌ะ', '⚽', 'เตะ ใช้สระอะไร'),
+          q3('เกาะ', ['เ◌าะ', 'เ◌ะ', 'เ◌ือ'], 'เ◌าะ', '🏝️', 'เกาะ ใช้สระอะไร'),
+          q3('เลอะ', ['เ◌อะ', 'เ◌ะ', 'เ◌าะ'], 'เ◌อะ', '🎨', 'เลอะ ใช้สระอะไร'),
+          q3('โต๊ะ', ['โ◌ะ', 'โ◌', 'เ◌ะ'], 'โ◌ะ', '🪑', 'โต๊ะ ใช้สระอะไร'),
+          q3('ใส่', ['ใ◌', 'ไ◌', 'เ◌'], 'ใ◌', '👕', 'ใส่ ใช้สระอะไร')
+        ] },
+        { id: 'fill', type: 'quiz', title: 'เติมสระให้ถูก', lang: 'th-TH', items: [
+          q3('ม_ร_', ['ะ', 'า', 'ำ'], 'ะ', '🥒', 'มะระ เติมสระอะไร'),
+          q3('ส้มต_', ['า', 'ำ', 'ะ'], 'ำ', '🥗', 'ส้มตำ เติมสระอะไร'),
+          q3('กะล_', ['า', 'ะ', 'ำ'], 'า', '🥥', 'กะลา เติมสระอะไร'),
+          q3('ต_ปู', ['ะ', 'า', 'ำ'], 'ะ', '🔩', 'ตะปู เติมสระอะไร'),
+          q3('จ_ปี', ['า', 'ำ', 'ะ'], 'ำ', '🌼', 'จำปี เติมสระอะไร'),
+          q3('_ส่_จ', ['ใ', 'ไ', 'เ'], 'ใ', '💗', 'ใส่ใจ เติมสระอะไร'),
+          q3('_ต๊_', ['โ ะ', 'เ ะ', 'แ ะ'], 'โ ะ', '🪑', 'โต๊ะ เติมสระอะไร'),
+          q3('_ก_', ['แ ะ', 'เ ะ', 'โ ะ'], 'แ ะ', '🐑', 'แกะ เติมสระอะไร')
+        ] },
+        { id: 'pic', type: 'quiz', title: 'จับคู่คำกับภาพ', lang: 'th-TH', items: [
+          q3('กระทะ', ['🍳', '🧺', '🥥'], '🍳', '', 'กระทะ อยู่ภาพไหน'),
+          q3('ตะกร้า', ['🔩', '🧺', '🍳'], '🧺', '', 'ตะกร้า อยู่ภาพไหน'),
+          q3('กะลา', ['🥥', '🪷', '🧺'], '🥥', '', 'กะลา อยู่ภาพไหน'),
+          q3('ตะปู', ['🍳', '🔩', '🥥'], '🔩', '', 'ตะปู อยู่ภาพไหน'),
+          q3('กระทง', ['🪷', '🔩', '🍳'], '🪷', '', 'กระทง อยู่ภาพไหน'),
+          q3('เรือใบ', ['🚂', '⛵', '🌼'], '⛵', '', 'เรือใบ อยู่ภาพไหน'),
+          q3('รถไฟ', ['🚂', '⛵', '🖊️'], '🚂', '', 'รถไฟ อยู่ภาพไหน'),
+          q3('ปากกา', ['💊', '🖊️', '🛖'], '🖊️', '', 'ปากกา อยู่ภาพไหน')
+        ] },
+        { id: 'read', type: 'speak', title: 'ฝึกอ่าน', lang: 'th-TH', items: [
+          { w: 'มะระ', e: '🥒' }, { w: 'กระทะ', e: '🍳' }, { w: 'กะลา', e: '🥥' }, { w: 'กระทง', e: '🪷' },
+          { w: 'ตะปู', e: '🔩' }, { w: 'ตะกร้า', e: '🧺' }, { w: 'ศาลา', e: '🛖' }, { w: 'ขวดยา', e: '💊' },
+          { w: 'ปากกา', e: '🖊️' }, { w: 'จำปี', e: '🌼' }, { w: 'เรือใบ', e: '⛵' }, { w: 'รถไฟ', e: '🚂' },
+          { w: 'ส้มตำ', e: '🥗' }, { w: 'แพะ', e: '🐐' }, { w: 'แกะ', e: '🐑' }, { w: 'เกาะ', e: '🏝️' },
+          { w: 'โต๊ะ', e: '🪑' }, { w: 'กุ้ง', e: '🦐' }
+        ] },
+        { id: 'write', type: 'trace', title: 'คัดลายมือ', lang: 'th-TH', items: [
+          { w: 'มะระ', e: '🥒' }, { w: 'กระทะ', e: '🍳' }, { w: 'กะลา', e: '🥥' }, { w: 'ศาลา', e: '🛖' },
+          { w: 'ขวดยา', e: '💊' }, { w: 'ปากกา', e: '🖊️' }, { w: 'จำปี', e: '🌼' }, { w: 'เรือใบ', e: '⛵' },
+          { w: 'รถไฟ', e: '🚂' }, { w: 'แพะ', e: '🐐' }
+        ] }
+      ]
+    },
+    {
+      id: 'eng', name: 'English (แบบฝึก)', icon: '🔤', color: '#2a9d8f', desc: 'A-a • one-five • Words',
+      activities: [
+        { id: 'abc', type: 'quiz', title: 'A คู่กับ a', lang: 'en-US', items: [
+          q3('A', ['b', 'a', 'h'], 'a', '', 'Capital A. Which small letter?'),
+          q3('B', ['b', 'd', 'e'], 'b', '', 'Capital B. Which small letter?'),
+          q3('H', ['m', 'n', 'h'], 'h', '', 'Capital H. Which small letter?'),
+          q3('M', ['m', 'n', 'w'], 'm', '', 'Capital M. Which small letter?'),
+          q3('E', ['a', 'e', 'c'], 'e', '', 'Capital E. Which small letter?'),
+          q3('T', ['f', 't', 'l'], 't', '', 'Capital T. Which small letter?'),
+          q3('D', ['b', 'd', 'p'], 'd', '', 'Capital D. Which small letter?'),
+          q3('G', ['p', 'q', 'g'], 'g', '', 'Capital G. Which small letter?')
+        ] },
+        { id: 'num', type: 'quiz', title: 'one two three', lang: 'en-US', items: [
+          q3('one', ['2', '1', '3'], '1', '', 'one'), q3('two', ['2', '5', '4'], '2', '', 'two'),
+          q3('three', ['5', '4', '3'], '3', '', 'three'), q3('four', ['4', '1', '3'], '4', '', 'four'),
+          q3('five', ['3', '5', '2'], '5', '', 'five')
+        ] },
+        { id: 'words', type: 'quiz', title: 'คำศัพท์กับภาพ', lang: 'en-US', items: [
+          q3('arm', ['💪', '👄', '👁️'], '💪', '', 'arm'), q3('mouth', ['🦶', '👄', '✋'], '👄', '', 'mouth'),
+          q3('hand', ['✋', '🦶', '👁️'], '✋', '', 'hand'), q3('foot', ['💪', '👄', '🦶'], '🦶', '', 'foot'),
+          q3('eye', ['👁️', '✋', '👄'], '👁️', '', 'eye'),
+          q3('chicken', ['🐔', '🐢', '🐸'], '🐔', '', 'chicken'), q3('turtle', ['🦁', '🐢', '🐒'], '🐢', '', 'turtle'),
+          q3('lion', ['🐒', '🐸', '🦁'], '🦁', '', 'lion'), q3('monkey', ['🐒', '🐔', '🐢'], '🐒', '', 'monkey'),
+          q3('frog', ['🦁', '🐸', '🐔'], '🐸', '', 'frog'),
+          q3('scarf', ['🧣', '🧦', '🥾'], '🧣', '', 'scarf'), q3('hat', ['🧦', '🎩', '🧣'], '🎩', '', 'hat'),
+          q3('boot', ['🥾', '🎩', '🧦'], '🥾', '', 'boot'), q3('sock', ['🧣', '🥾', '🧦'], '🧦', '', 'sock')
+        ] },
+        { id: 'mean', type: 'quiz', title: 'คำศัพท์กับความหมาย', lang: 'en-US', items: [
+          q3('cop', ['ตำรวจ', 'ร้านค้า', 'บน'], 'ตำรวจ', '👮', 'cop'),
+          q3('top', ['ไม้ถูพื้น', 'บน', 'ตำรวจ'], 'บน', '⬆️', 'top'),
+          q3('mop', ['ไม้ถูพื้น', 'ร้านค้า', 'บน'], 'ไม้ถูพื้น', '🧹', 'mop'),
+          q3('shop', ['ตำรวจ', 'บน', 'ร้านค้า'], 'ร้านค้า', '🏪', 'shop'),
+          q3('fog', ['หมอก', 'สุนัข', 'ท่อนซุง'], 'หมอก', '🌫️', 'fog'),
+          q3('jog', ['ท่อนซุง', 'วิ่งเหยาะๆ', 'หมอก'], 'วิ่งเหยาะๆ', '🏃', 'jog'),
+          q3('log', ['สุนัข', 'หมอก', 'ท่อนซุง'], 'ท่อนซุง', '🪵', 'log'),
+          q3('dog', ['สุนัข', 'วิ่งเหยาะๆ', 'ท่อนซุง'], 'สุนัข', '🐶', 'dog'),
+          q3('blanket', ['ผ้าห่ม', 'หมวก', 'ถุงเท้า'], 'ผ้าห่ม', '🛌', 'blanket'),
+          q3('Hello', ['ขอบคุณ', 'สวัสดี', 'ลาก่อน'], 'สวัสดี', '👋', 'Hello')
+        ] },
+        { id: 'letter', type: 'quiz', title: 'เลือกอักษรเติม', lang: 'en-US', items: [
+          q3('_og = สุนัข', ['d', 'b'], 'd', '🐶', 'dog'),
+          q3('_og = หมอก', ['f', 't'], 'f', '🌫️', 'fog'),
+          q3('_og = วิ่งเหยาะๆ', ['j', 'g'], 'j', '🏃', 'jog'),
+          q3('_og = ท่อนซุง', ['l', 'f'], 'l', '🪵', 'log'),
+          q3('_op = ไม้ถูพื้น', ['m', 'n'], 'm', '🧹', 'mop'),
+          q3('_at = หมวก', ['h', 'n'], 'h', '🎩', 'hat')
+        ] },
+        { id: 'say', type: 'speak', title: 'Speak', lang: 'en-US', items: [
+          { w: 'Hello', th: 'สวัสดี', e: '👋' }, { w: 'I am a boy.', th: 'ฉันเป็นเด็กผู้ชาย', e: '👦' },
+          { w: 'I am a girl.', th: 'ฉันเป็นเด็กผู้หญิง', e: '👧' },
+          { w: 'one', th: 'หนึ่ง', e: '1️⃣' }, { w: 'two', th: 'สอง', e: '2️⃣' }, { w: 'three', th: 'สาม', e: '3️⃣' },
+          { w: 'four', th: 'สี่', e: '4️⃣' }, { w: 'five', th: 'ห้า', e: '5️⃣' },
+          { w: 'hand', th: 'มือ', e: '✋' }, { w: 'eye', th: 'ตา', e: '👁️' }, { w: 'dog', th: 'สุนัข', e: '🐶' },
+          { w: 'frog', th: 'กบ', e: '🐸' }, { w: 'hat', th: 'หมวก', e: '🎩' }, { w: 'sock', th: 'ถุงเท้า', e: '🧦' }
+        ] },
+        { id: 'write', type: 'trace', title: 'Read and Write', lang: 'en-US', items: [
+          ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(w => ({ w: w.toUpperCase() + w, say: `${w.toUpperCase()}. ${w}.` })),
+          { w: 'one', th: 'หนึ่ง', e: '1️⃣' }, { w: 'two', th: 'สอง', e: '2️⃣' }, { w: 'three', th: 'สาม', e: '3️⃣' },
+          { w: 'four', th: 'สี่', e: '4️⃣' }, { w: 'five', th: 'ห้า', e: '5️⃣' },
+          { w: 'Hello', th: 'สวัสดี', e: '👋' }, { w: 'dog', th: 'สุนัข', e: '🐶' }
+        ] }
+      ]
+    }
+  ]
+}];
+
 /* Example pack offered as a downloadable template for parents/teachers. */
 const SAMPLE_PACK = {
   format: 'kids-learning-pack', version: 1, id: 'my-first-pack', title: 'บทเรียนตัวอย่างของฉัน', author: 'ชื่อผู้สร้าง',
@@ -3172,9 +3562,61 @@ function handleRoute() {
 /* =====================================================================
  * Screen navigation
  * ===================================================================== */
+/* =====================================================================
+ * Merge the built-in extra activities into the Math / Thai / English
+ * screens as extra tabs next to the original games.
+ * ===================================================================== */
+const Merge = {
+  map: { math: { sid: 'core-k3--math', main: '🧮 บวก ลบ' }, thai: { sid: 'core-k3--thai' }, eng: { sid: 'core-k3--eng', main: '🎨 ระบายสี' } },
+  init() {
+    Object.keys(this.map).forEach(scr => {
+      const m = this.map[scr], S = Packs.subject(m.sid), sec = $('#scr-' + scr);
+      if (!S || !sec) return;
+      let bar = scr === 'thai' ? $('.tabs', sec) : null;
+      if (!bar) {
+        bar = document.createElement('div'); bar.className = 'tabs';
+        const b = document.createElement('button'); b.className = 'tab active'; b.textContent = m.main;
+        bar.appendChild(b); sec.prepend(bar);
+      }
+      bar.classList.add('subj-tabs');
+      $$('.tab', bar).forEach(t => t.addEventListener('click', () => { if (scr !== 'thai') Sfx.pop(); this.leave(scr, true); }));
+      S.activities.forEach((a, i) => {
+        const b = document.createElement('button');
+        b.className = 'tab xtab';
+        b.textContent = ({ quiz: '❓ ', speak: '🗣️ ', trace: '✏️ ' }[a.type] || '') + a.title;
+        b.addEventListener('click', () => this.openExtra(scr, i));
+        bar.appendChild(b);
+      });
+      const panel = document.createElement('div');
+      panel.className = 'tab-panel extra-panel'; panel.id = 'xp-' + scr;
+      sec.appendChild(panel);
+      m.bar = bar; m.sec = sec;
+    });
+  },
+  openExtra(scr, i) {
+    const m = this.map[scr];
+    Sfx.pop(); Listener.stop(); TTS.stop();
+    m.sec.classList.add('extra-mode');
+    $$('.tab', m.bar).forEach(t => t.classList.remove('active'));
+    $$('.xtab', m.bar)[i].classList.add('active');
+    PackGame.play(m.sid, i, 'xp-' + scr, scr);
+  },
+  // Back to the original game of this screen.
+  leave(scr, clicked) {
+    const m = this.map[scr];
+    if (!m || !m.sec) return;
+    const was = m.sec.classList.contains('extra-mode');
+    m.sec.classList.remove('extra-mode');
+    $$('.xtab', m.bar).forEach(t => t.classList.remove('active'));
+    if (scr !== 'thai') m.bar.firstElementChild.classList.add('active');
+    if (clicked && was && scr === 'math') { MathGame.applyMode(); setTimeout(() => MathGame.speakQuestion(), 300); }
+    if (clicked && was && scr === 'eng') window.dispatchEvent(new Event('resize'));
+  }
+};
+
 const Screens = {
   current: 'home',
-  titles: { home: 'หนูน้อยเรียนสนุก', math: '🔢 คณิตศาสตร์', thai: '<span class="txt-icon">กขค</span> ภาษาไทย', eng: '🔤 English ระบายสี' },
+  titles: { home: 'หนูน้อยเรียนสนุก', math: '🔢 คณิตศาสตร์', thai: '<span class="txt-icon">กขค</span> ภาษาไทย', eng: '🔤 English' },
   show(name, arg) {
     Listener.stop();
     TTS.stop();
@@ -3192,6 +3634,7 @@ const Screens = {
     $('#btnSettings').classList.toggle('invisible', name !== 'home');
     // A shared report shows someone else's stars: hide this device's counter there.
     $('#starCount').classList.toggle('hidden', name === 'parent' && !!(arg && arg.report));
+    if (Merge.map[name]) Merge.leave(name);
     if (name === 'math') MathGame.enter();
     if (name === 'thai') ThaiGame.enter();
     if (name === 'eng') EngGame.enter();
@@ -3231,6 +3674,7 @@ function boot() {
   MathGame.init();
   ThaiGame.init();
   EngGame.init();
+  Merge.init();
   Packs.apply(); // merges lesson packs + renders the home screen
   updateStars(false);
 
