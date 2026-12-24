@@ -856,32 +856,19 @@ const TTS = {
     if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = load;
     setTimeout(load, 800);
   },
+  /* One voice for everything: the Thai voice (Kanya on iPad) also reads the
+     English words, so the child always hears the same person. */
   voiceFor(lang) {
-    const L = lang.toLowerCase();
-    const base = L.split('-')[0];
     const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
-    const exact = this.voices.filter(v => norm(v) === L);
-    const male = this.wantMale();
-    const MALE = base === 'en'
-      ? ['aaron', 'daniel', 'alex', 'fred', 'tom', 'arthur', 'gordon', 'rishi', 'reed', 'evan', 'nathan', 'google uk english male', 'guy', 'david', 'mark', 'male']
-      : ['niwat', 'pattara', 'male', 'ชาย'];
-    const FEMALE = base === 'en'
-      ? ['samantha', 'ava', 'allison', 'nicky', 'google us english']
-      : ['kanya', 'narisa', 'google ไทย', 'thai'];
-    const find = list => { for (const p of list) { const v = exact.find(v => v.name.toLowerCase().includes(p)); if (v) return v; } return null; };
-    if (male) {
-      // en-US male first, then any English male voice (e.g. en-GB Daniel)
-      const v = find(MALE) || (base === 'en' ? MALE.map(p => this.voices.find(v => norm(v).startsWith('en') && v.name.toLowerCase().includes(p))).find(Boolean) : null);
+    const th = this.voices.filter(v => norm(v) === 'th-th' || norm(v).startsWith('th'));
+    for (const p of ['kanya', 'narisa', 'google ไทย']) {
+      const v = th.find(v => v.name.toLowerCase().includes(p));
       if (v) return v;
     }
-    const f = find(FEMALE);
-    if (f) return f;
-    if (exact.length) return exact.find(v => v.localService) || exact[0];
-    return this.voices.find(v => norm(v).startsWith(base)) || null;
+    if (th.length) return th.find(v => v.localService) || th[0];
+    const L = lang.toLowerCase();
+    return this.voices.find(v => norm(v) === L) || this.voices.find(v => norm(v).startsWith(L.split('-')[0])) || null;
   },
-  wantMale() { return (Store.data.settings.voice || 'male') === 'male'; },
-  // True when the voice used for `lang` is a known male voice.
-  isMale(v) { return !!v && /aaron|daniel|alex|fred|\btom\b|arthur|gordon|rishi|reed|evan|nathan|male|guy|david|mark|niwat|pattara|ชาย/i.test(v.name) && !/female/i.test(v.name); },
   token: 0,
   cheer: null, // milestone praise waiting to be spoken after the current answer
   // Slow, clear rate used for question/answer narration.
@@ -951,8 +938,8 @@ const TTS = {
     const v = this.voiceFor(lang);
     if (v) { try { u.voice = v; } catch (e) { /* ignore an unusable voice */ } }
     u.rate = this.effRate(lang, opts.rate);
-    // Male voice wanted but none installed (iPad Thai voices are female): lower the pitch.
-    u.pitch = opts.pitch || (this.wantMale() ? (this.isMale(v) ? 1 : 0.7) : 1.1);
+    u.pitch = opts.pitch || 1.1;
+    if (v && v.lang) u.lang = v.lang; // speak with the chosen voice's own language setting
     u.volume = 1;
     if (opts.onend) { u.onend = opts.onend; u.onerror = opts.onend; }
     this.current = u;
@@ -3727,7 +3714,6 @@ const Parent = {
         <div class="set-row">👧 ชื่อเล่นของเด็ก <input class="p-input" id="pName" maxlength="20" value="${esc(s.childName || '')}" placeholder="เช่น มะลิ" style="max-width:260px"></div>
         <div class="set-row">🔔 เสียงเอฟเฟกต์ <button class="pill-btn" id="setSound">${s.sound ? '🔊 เปิด' : '🔇 ปิด'}</button></div>
         <div class="set-row">🗣️ ความเร็วเสียงพูด <span><button class="pill-btn" data-rate="0.8">🐢 ช้า</button> <button class="pill-btn" data-rate="1">🐇 ปกติ</button></span></div>
-        <div class="set-row">👨 เสียงพูด <span><button class="pill-btn" data-voice="male">👨 ผู้ชาย</button> <button class="pill-btn" data-voice="female">👩 ผู้หญิง</button></span></div>
         <div class="set-row">🎤 ไมโครโฟน: ${mic} &nbsp; 🔊 เสียงพูด: ${tts}</div>
         <button class="pill-btn hold-btn" id="setReset"><div class="fill"></div><span>🗑️ กดค้าง 2 วินาที เพื่อล้างดาวและความคืบหน้า</span></button></div>`;
   },
@@ -3773,12 +3759,6 @@ const Parent = {
     });
     markRate();
     $$('#parentBody [data-rate]').forEach(b => b.addEventListener('click', () => { s.rate = Number(b.dataset.rate); Store.save(); markRate(); TTS.speak('สวัสดีจ้า', 'th-TH'); }));
-    const markVoice = () => $$('#parentBody [data-voice]').forEach(b => {
-      const on = b.dataset.voice === (s.voice || 'male');
-      b.style.background = on ? 'var(--thai)' : '#fff'; b.style.color = on ? '#fff' : 'inherit';
-    });
-    markVoice();
-    $$('#parentBody [data-voice]').forEach(b => b.addEventListener('click', () => { s.voice = b.dataset.voice; Store.save(); markVoice(); TTS.speak('สวัสดีครับ', 'th-TH'); }));
     // Hold-to-reset prevents accidental resets by little fingers.
     const rb = $('#setReset');
     let timer = null;
