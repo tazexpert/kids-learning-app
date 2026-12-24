@@ -525,8 +525,8 @@ input,textarea{-webkit-user-select:text; user-select:text;}
           <button class="chip" data-v="mix">🔀 คละ</button>
         </div>
         <div class="chip-group" id="mathMode">
-          <button class="chip" data-v="choice">👆 เลือกตอบ</button>
           <button class="chip" data-v="write">✏️ เขียนตอบ</button>
+          <button class="chip" data-v="choice">👆 เลือกตอบ</button>
         </div>
       </div>
       <div class="math-layout" id="mathLayout">
@@ -715,7 +715,7 @@ const Store = {
       wrong: {},
       mastered: {},
       log: { days: {}, recent: [] },
-      settings: { mathLevel: 1, mathOp: 'add', mathMode: 'choice', sound: true, rate: 1, childName: '' }
+      settings: { mathLevel: 1, mathOp: 'add', mathMode: 'write', sound: true, rate: 1, childName: '', writeFirst: 1 }
     };
   },
   load() {
@@ -728,6 +728,8 @@ const Store = {
         Object.assign(d.mastered, s.mastered || {});
         Object.assign(d.wrong, s.wrong || {});
         Object.assign(d.settings, s.settings || {});
+        // Writing comes first: switch math to "write the answer" once on existing devices.
+        if (!s.settings || !s.settings.writeFirst) { d.settings.mathMode = 'write'; d.settings.writeFirst = 1; }
         if (s.log && typeof s.log === 'object') {
           d.log.days = s.log.days && typeof s.log.days === 'object' ? s.log.days : {};
           d.log.recent = Array.isArray(s.log.recent) ? s.log.recent : [];
@@ -3872,7 +3874,8 @@ function handleRoute() {
  * screens as extra tabs next to the original games.
  * ===================================================================== */
 const Merge = {
-  map: { math: { sid: 'core-k3--math', main: '🧮 บวก ลบ' }, thai: { sid: 'core-k3--thai' }, eng: { sid: 'core-k3--eng', main: '🎨 ระบายสี' } },
+  // writeFirst: open the writing tab when the subject is entered (writing is the focus).
+  map: { math: { sid: 'core-k3--math', main: '🧮 บวก ลบ' }, thai: { sid: 'core-k3--thai', writeFirst: true }, eng: { sid: 'core-k3--eng', main: '🎨 ระบายสี', writeFirst: true } },
   init() {
     Object.keys(this.map).forEach(scr => {
       const m = this.map[scr], S = Packs.subject(m.sid), sec = $('#scr-' + scr);
@@ -3885,12 +3888,19 @@ const Merge = {
       }
       bar.classList.add('subj-tabs');
       $$('.tab', bar).forEach(t => t.addEventListener('click', () => { if (scr !== 'thai') Sfx.pop(); this.leave(scr, true); }));
+      // Writing (trace) tabs come first: before the original games for Thai/English,
+      // right after the main add/subtract game for math (which itself starts in "write" mode).
+      const firstMain = bar.firstElementChild;
       S.activities.forEach((a, i) => {
         const b = document.createElement('button');
         b.className = 'tab xtab';
+        b.dataset.i = i;
         b.textContent = ({ quiz: '❓ ', speak: '🗣️ ', trace: '✏️ ' }[a.type] || '') + a.title;
         b.addEventListener('click', () => this.openExtra(scr, i));
-        bar.appendChild(b);
+        if (a.type !== 'trace') bar.appendChild(b);
+        else if (m.writeFirst) bar.insertBefore(b, firstMain);
+        else firstMain.after(b);
+        if (a.type === 'trace' && m.write == null) m.write = i;
       });
       const panel = document.createElement('div');
       panel.className = 'tab-panel extra-panel'; panel.id = 'xp-' + scr;
@@ -3903,8 +3913,13 @@ const Merge = {
     Sfx.pop(); Listener.stop(); TTS.stop();
     m.sec.classList.add('extra-mode');
     $$('.tab', m.bar).forEach(t => t.classList.remove('active'));
-    $$('.xtab', m.bar)[i].classList.add('active');
+    $(`.xtab[data-i="${i}"]`, m.bar).classList.add('active');
     PackGame.play(m.sid, i, 'xp-' + scr, scr);
+  },
+  // Entering a subject: start with writing where configured.
+  enter(scr) {
+    const m = this.map[scr];
+    if (m && m.writeFirst && m.write != null && m.sec) this.openExtra(scr, m.write);
   },
   // Back to the original game of this screen.
   leave(scr, clicked) {
@@ -3913,7 +3928,7 @@ const Merge = {
     const was = m.sec.classList.contains('extra-mode');
     m.sec.classList.remove('extra-mode');
     $$('.xtab', m.bar).forEach(t => t.classList.remove('active'));
-    if (scr !== 'thai') m.bar.firstElementChild.classList.add('active');
+    if (scr !== 'thai') $('.tab:not(.xtab)', m.bar).classList.add('active');
     if (clicked && was && scr === 'math') { MathGame.applyMode(); setTimeout(() => MathGame.speakQuestion(), 300); }
     if (clicked && was && scr === 'eng') window.dispatchEvent(new Event('resize'));
   }
@@ -3943,6 +3958,7 @@ const Screens = {
     if (name === 'math') MathGame.enter();
     if (name === 'thai') ThaiGame.enter();
     if (name === 'eng') EngGame.enter();
+    if (Merge.map[name]) Merge.enter(name);
     if (name === 'pack') PackGame.open(arg);
     if (name === 'parent') Parent.open(arg);
     if (name === 'home') updateStars(false);
