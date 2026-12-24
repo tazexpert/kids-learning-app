@@ -3043,9 +3043,13 @@ function choiceParts(c, lang) {
   return [{ t: c, l: langOf(c, lang) }];
 }
 /* Parts for a question: `say` may be a string or a list of [text, lang]. */
+/* Speak each number separately with a clear pause, so "สิบสี่ สิบ แปด"
+   is never heard as "สิบสี่ สิบแปด". */
+const numSay = (intro, words) => [[intro, 'th-TH', 700], ...words.map((w, i) => [w, 'th-TH', i < words.length - 1 ? 650 : 300])];
 function questionParts(it, lang) {
   const s = it.say;
-  if (Array.isArray(s)) return s.map(([t, l]) => ({ t, l: l || langOf(t, lang) }));
+  // Array form: [text, lang, pauseAfterMs] — each part is spoken on its own.
+  if (Array.isArray(s)) return s.map(([t, l, pause]) => ({ t, l: l || langOf(t, lang), ...(pause != null ? { pause } : {}) }));
   const t = s || it.q;
   return [{ t, l: langOf(t, lang) }];
 }
@@ -3580,7 +3584,7 @@ const MATH_GENS = [
     if (back) seq = seq.reverse();
     const hole = rand(0, len - 1), ans = seq[hole];
     const shown = seq.map((v, i) => i === hole ? '?' : v).join(' , ');
-    return mkq(shown, ans, near(ans, 0, 20), { say: seq.map((v, i) => i === hole ? 'อะไร' : thNum(v)).join(' ') });
+    return mkq(shown, ans, near(ans, 0, 20), { say: numSay('เติมเลขที่หายไป', seq.map((v, i) => i === hole ? 'อะไร' : thNum(v))) });
   } },
   { id: 'eq', type: 'quiz', title: '= หรือ ≠', gen() {
     const a = rand(0, 20), b = Math.random() < 0.5 ? a : rand(0, 20);
@@ -3609,7 +3613,7 @@ const MATH_GENS = [
   { id: 'maxmin', type: 'quiz', title: 'มากที่สุด น้อยที่สุด', gen() {
     const nums = shuffle(Array.from({ length: 21 }, (_, i) => i)).slice(0, 3), max = Math.random() < 0.6;
     const ans = max ? Math.max(...nums) : Math.min(...nums), w = max ? 'มากที่สุด' : 'น้อยที่สุด';
-    const q = mkq(`เลขไหน${w}?`, ans, nums.filter(x => x !== ans), { e: max ? '🏆' : '🐜', say: `${nums.map(thNum).join(' ')} เลขไหน${w}`, mk: `${w}: ${nums.join(', ')}` });
+    const q = mkq(`เลขไหน${w}?`, ans, nums.filter(x => x !== ans), { e: max ? '🏆' : '🐜', say: numSay(`เลขไหน${w}`, nums.map(thNum)), mk: `${w}: ${nums.join(', ')}` });
     q.choices = nums.map(String); q.answer = q.choices.indexOf(String(ans));
     return q;
   } },
