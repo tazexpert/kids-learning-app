@@ -3921,7 +3921,7 @@ const MATH_GENS = [
     let a, b;
     if (add) { a = rand(1, 10); b = rand(1, 10); } else { a = rand(3, 15); b = rand(1, a - 1); }
     const r = add ? a + b : a - b;
-    return mkq(`${a} ☐ ${b} = ${r}`, add ? '+' : '−', [add ? '−' : '+'], { fixed: true, say: `${thNum(a)} อะไร ${thNum(b)} เท่ากับ ${thNum(r)} บวกหรือลบ` });
+    return mkq(`${a} ☐ ${b} = ${r}`, add ? '+' : '−', [add ? '−' : '+'], { fixed: true, say: [[thNum(a), 'th-TH', 500], ['บวก หรือ ลบ', 'th-TH', 500], [thNum(b), 'th-TH', 500], ['เท่ากับ', 'th-TH', 400], [thNum(r), 'th-TH']] });
   } },
   { id: 'missing', type: 'quiz', title: 'เติมตัวเลขให้ถูก', gen() {
     const kind = rand(0, 2);
