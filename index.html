@@ -889,7 +889,8 @@ const TTS = {
     if (!this.supported || !text) return;
     if (!opts._seq) { this.token++; $$('.speaking').forEach(e => e.classList.remove('speaking')); }
     // Thai voices read "สระ" (vowel) like "สะ" (pond): spell it the way it should sound.
-    if (lang.startsWith('th')) text = text.replace(/สระ/g, 'สะหระ');
+    // Same for other words they misread, e.g. "พยัญชนะ" read as พะ-ยัน-ชน.
+    if (lang.startsWith('th')) text = text.replace(/พยัญชนะ/g, 'พะยันชะนะ').replace(/สระ/g, 'สะหระ');
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     const v = this.voiceFor(lang);
