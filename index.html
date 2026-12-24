@@ -2599,11 +2599,7 @@ const Packs = {
   load() {
     try { const l = JSON.parse(localStorage.getItem(this.key) || '[]'); this.list = Array.isArray(l) ? l : []; }
     catch (e) { this.list = []; }
-    this.builtin = BUILTIN_PACKS.map(o => {
-      const r = this.validate(o);
-      if (!r.pack || r.warnings.length) console.warn('Built-in pack problem', o.id, r.errors, r.warnings);
-      return r.pack;
-    }).filter(Boolean);
+    this.builtin = BUILTIN_PACKS; // trusted, contains question generators
     const ids = this.builtin.map(p => p.id);
     this.list = this.list.filter(p => p && !ids.includes(p.id));
   },
@@ -2746,6 +2742,8 @@ const Packs = {
   apply() {
     SPELL_WORDS.splice(0, SPELL_WORDS.length, ...BUILTIN_SPELL);
     READ_WORDS.splice(0, READ_WORDS.length, ...BUILTIN_READ);
+    THAI_BANK.forEach(x => { if (!READ_WORDS.some(r => r.w === x.w)) READ_WORDS.push({ w: x.w, e: x.e }); });
+    shuffle(READ_WORDS);
     PICTURES.splice(0, PICTURES.length, ...BUILTIN_PICTURES);
     this.all().forEach(p => (p.lessons || []).forEach(L => {
       if (L.subject === 'thai' && L.type === 'spell') L.items.forEach(it => SPELL_WORDS.push({ ...it, word: compose(it.c, it.v) }));
@@ -2906,6 +2904,7 @@ const PackGame = {
   play(sid, ai, panelId, screen) {
     this.sid = sid; this.S = Packs.subject(sid); this.panelId = panelId; this.screen = screen;
     this.ai = ai; this.idx = 0;
+    this.newRound();
     $('#' + panelId).style.setProperty('--accent', this.S.color);
     this.render();
   },
@@ -2928,13 +2927,38 @@ const PackGame = {
     this.setAct(Math.min(this.ai, this.S.activities.length - 1));
   },
   get act() { return this.S.activities[this.ai]; },
-  key(i = this.idx) { return `pack:${this.sid}:${this.act.id}:${i}`; },
+  ROUND: 10,
+  // Generated activities get a fresh round of random, non-repeating questions.
+  newRound() {
+    const A = this.act;
+    if (!A.gen) return;
+    const items = [], seen = new Set(this.lastSeen || []);
+    for (let t = 0; items.length < this.ROUND && t < 200; t++) {
+      const it = A.gen();
+      const k = this.label(it);
+      if (seen.has(k)) continue;
+      seen.add(k); items.push(it);
+    }
+    this.lastSeen = items.map(it => this.label(it));
+    A.items = items;
+  },
+  label(it) { return (it.w || it.mk || `${it.q} ${it.e || ''}`).trim().replace(/:/g, '：').slice(0, 60); },
+  key(i = this.idx) {
+    const A = this.act;
+    return A.gen ? `gen:${this.sid}:${A.id}:${this.label(A.items[i])}` : `pack:${this.sid}:${A.id}:${i}`;
+  },
   setAct(i) {
     this.ai = i; this.idx = 0;
+    this.newRound();
     $$('#packTabs .tab').forEach((t, k) => t.classList.toggle('active', k === i));
     this.render();
   },
-  go(i) { const n = this.act.items.length; this.idx = (i + n) % n; this.render(); },
+  go(i) {
+    const n = this.act.items.length;
+    if (this.act.gen && i >= n) { this.newRound(); this.idx = 0; } // next round of new questions
+    else this.idx = (i + n) % n;
+    this.render();
+  },
   stillHere(idx, ai) {
     const pn = $('#' + this.panelId);
     return Screens.current === this.screen && !!pn && pn.offsetParent !== null && this.idx === idx && this.ai === ai;
@@ -3062,6 +3086,12 @@ function masteredGroups(d) {
     else if (kind === 'read') add('ภาษาไทย: อ่านออกเสียง', id);
     else if (kind === 'color') { const w = picWord(id); if (w) add('English: ระบายสี', w); }
     else if (kind === 'say') { const w = picWord(id); if (w) add('English: พูดคำศัพท์', w); }
+    else if (kind === 'gen') {
+      const [sid, aid, ...txt] = rest;
+      const S = Packs.subject(sid); if (!S) return;
+      const A = S.activities.find(a => a.id === aid);
+      if (A) add(`${S.name}: ${A.title}`, txt.join(':'));
+    }
     else if (kind === 'pack') {
       const [sid, aid, idx] = rest;
       const S = Packs.subject(sid); if (!S) return;
@@ -3329,190 +3359,290 @@ const Parent = {
 };
 
 /* =====================================================================
- * Built-in extra activities (based on the child's K3 homework notebook).
+ * Built-in extra activities. The child's K3 homework notebook was only the
+ * starting point: every activity here is a generator that draws new random
+ * questions from word/number banks, so each round is different.
  * They are merged into the Math / Thai / English screens as extra tabs
  * (see Merge below) and cannot be removed by parents.
  * ===================================================================== */
-const q3 = (q, choices, answer, e, say) => ({ q, choices, answer, e, say });
+
+// Multiple-choice helper: shuffles choices unless fixed order is asked for.
+function mkq(q, correct, wrongs, opt = {}) {
+  const uniq = [];
+  [correct, ...wrongs].forEach(c => { c = String(c); if (!uniq.includes(c)) uniq.push(c); });
+  const choices = opt.fixed ? uniq : shuffle(uniq.slice(0, opt.n || 3));
+  if (!choices.includes(String(correct))) choices[0] = String(correct);
+  return { q, choices, answer: choices.indexOf(String(correct)), e: opt.e || '', say: opt.say || '', mk: opt.mk || '' };
+}
+// Pick n distinct items from arr that are not in `not`, using key().
+function others(arr, n, not, key = x => x) {
+  const bad = new Set([].concat(not).map(key));
+  return shuffle(arr.filter(x => !bad.has(key(x)))).slice(0, n);
+}
+const near = (n, lo, hi, k = 2) => {
+  const out = new Set();
+  let guard = 0;
+  while (out.size < k && guard++ < 50) { const v = n + pick([-2, -1, 1, 2, 3]); if (v >= lo && v <= hi && v !== n) out.add(v); }
+  while (out.size < k) out.add(n + out.size + 1);
+  return [...out];
+};
+const TH_NUM = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า', 'สิบ'];
+const thNum = n => n <= 10 ? TH_NUM[n] : n < 20 ? 'สิบ' + (n === 11 ? 'เอ็ด' : TH_NUM[n - 10]) : n === 20 ? 'ยี่สิบ' : String(n);
+const thDigits = n => String(n).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d]);
+
+/* ------------------------------- Math -------------------------------- */
+const COUNT_EMOJI = ['🍎', '🍌', '🍓', '🍊', '🍇', '🎈', '⭐', '🐟', '🐤', '🌸', '🍦', '🚗', '🐞', '🍩', '🧸', '🔺', '💎', '🦋', '🍄', '⚽'];
+const MATH_THINGS = [['แมว', 'ตัว', '🐱'], ['ปลา', 'ตัว', '🐟'], ['ลูกโป่ง', 'ลูก', '🎈'], ['ดินสอ', 'แท่ง', '✏️'], ['ไข่', 'ฟอง', '🥚'],
+  ['ดอกไม้', 'ดอก', '🌸'], ['รถ', 'คัน', '🚗'], ['ส้ม', 'ผล', '🍊'], ['ตุ๊กตา', 'ตัว', '🧸'], ['นก', 'ตัว', '🐦'], ['ขนม', 'ชิ้น', '🍪']];
+const SHAPES = [['วงกลม', '🔴'], ['สามเหลี่ยม', '🔺'], ['สี่เหลี่ยม', '🟦'], ['ดาว', '⭐'], ['หัวใจ', '💜'], ['ข้าวหลามตัด', '🔶']];
+const PATTERN_SETS = [['🍎', '🍌'], ['🔴', '🔵'], ['⭐', '🌙'], ['🐶', '🐱'], ['🔺', '🟦'], ['🌸', '🍃'], ['🚗', '🚌'], ['🍓', '🍇', '🍊']];
+
+const MATH_GENS = [
+  { id: 'count', type: 'quiz', title: 'นับภาพ', gen() {
+    const n = rand(1, 10), e = pick(COUNT_EMOJI);
+    return mkq('มีกี่อัน?', n, near(n, 1, 10), { e: e.repeat(n), say: 'นับดูนะ มีกี่อัน', mk: `${e} × ${n}` });
+  } },
+  { id: 'seq', type: 'quiz', title: 'เติมเลขที่หายไป', gen() {
+    const step = Math.random() < 0.2 ? 2 : 1, len = pick([3, 4]), start = rand(step === 2 ? 0 : 1, 20 - step * (len - 1));
+    const back = Math.random() < 0.2;
+    let seq = Array.from({ length: len }, (_, i) => start + i * step);
+    if (back) seq = seq.reverse();
+    const hole = rand(0, len - 1), ans = seq[hole];
+    const shown = seq.map((v, i) => i === hole ? '?' : v).join(' , ');
+    return mkq(shown, ans, near(ans, 0, 20), { say: seq.map((v, i) => i === hole ? 'อะไร' : thNum(v)).join(' ') });
+  } },
+  { id: 'eq', type: 'quiz', title: '= หรือ ≠', gen() {
+    const a = rand(0, 20), b = Math.random() < 0.5 ? a : rand(0, 20);
+    return mkq(`${a} ☐ ${b}`, a === b ? '=' : '≠', [a === b ? '≠' : '='], { fixed: true, say: `${thNum(a)} กับ ${thNum(b)} เท่ากันไหม` });
+  } },
+  { id: 'cmp', type: 'quiz', title: 'มากกว่า น้อยกว่า', gen() {
+    const a = rand(0, 20), b = Math.random() < 0.2 ? a : rand(0, 20);
+    const c = a > b ? '>' : a < b ? '<' : '=';
+    return mkq(`${a} ☐ ${b}`, c, ['>', '<', '='].filter(x => x !== c), { fixed: true, say: `${thNum(a)} มากกว่า น้อยกว่า หรือเท่ากับ ${thNum(b)}` });
+  } },
+  { id: 'sign', type: 'quiz', title: '+ หรือ −', gen() {
+    const add = Math.random() < 0.5;
+    let a, b;
+    if (add) { a = rand(1, 10); b = rand(1, 10); } else { a = rand(3, 15); b = rand(1, a - 1); }
+    const r = add ? a + b : a - b;
+    return mkq(`${a} ☐ ${b} = ${r}`, add ? '+' : '−', [add ? '−' : '+'], { fixed: true, say: `${thNum(a)} อะไร ${thNum(b)} เท่ากับ ${thNum(r)} บวกหรือลบ` });
+  } },
+  { id: 'missing', type: 'quiz', title: 'เติมตัวเลขให้ถูก', gen() {
+    const kind = rand(0, 2);
+    if (kind === 2) { const a = rand(3, 12), x = rand(1, a - 1), c = a - x; return mkq(`${a} − ? = ${c}`, x, near(x, 0, 12), { say: `${thNum(a)} ลบ อะไร เท่ากับ ${thNum(c)}` }); }
+    const c = rand(4, 20), x = rand(1, Math.min(10, c - 1)), a = c - x;
+    return kind === 0
+      ? mkq(`${a} + ? = ${c}`, x, near(x, 0, 12), { say: `${thNum(a)} บวก อะไร เท่ากับ ${thNum(c)}` })
+      : mkq(`? + ${a} = ${c}`, x, near(x, 0, 12), { say: `อะไร บวก ${thNum(a)} เท่ากับ ${thNum(c)}` });
+  } },
+  { id: 'maxmin', type: 'quiz', title: 'มากที่สุด น้อยที่สุด', gen() {
+    const nums = shuffle(Array.from({ length: 21 }, (_, i) => i)).slice(0, 3), max = Math.random() < 0.6;
+    const ans = max ? Math.max(...nums) : Math.min(...nums), w = max ? 'มากที่สุด' : 'น้อยที่สุด';
+    const q = mkq(`เลขไหน${w}?`, ans, nums.filter(x => x !== ans), { e: max ? '🏆' : '🐜', say: `${nums.map(thNum).join(' ')} เลขไหน${w}`, mk: `${w}: ${nums.join(', ')}` });
+    q.choices = nums.map(String); q.answer = q.choices.indexOf(String(ans));
+    return q;
+  } },
+  { id: 'story', type: 'quiz', title: 'โจทย์ปัญหา', gen() {
+    const [thing, unit, e] = pick(MATH_THINGS), add = Math.random() < 0.55;
+    const a = rand(2, add ? 9 : 10), b = add ? rand(1, 10 - Math.min(a, 9)) || 1 : rand(1, a - 1);
+    const ans = add ? a + b : a - b;
+    const q = add ? `มี${thing} ${a} ${unit} ได้มาอีก ${b} ${unit} รวมเป็นกี่${unit}?` : `มี${thing} ${a} ${unit} ให้เพื่อนไป ${b} ${unit} เหลือกี่${unit}?`;
+    return mkq(q, ans, near(ans, 0, 20), { e: e.repeat(Math.min(a, 8)), mk: q });
+  } },
+  { id: 'after', type: 'quiz', title: 'ก่อน-หลัง', gen() {
+    const n = rand(1, 19), after = Math.random() < 0.5, ans = after ? n + 1 : n - 1;
+    return mkq(`เลขที่อยู่${after ? 'หลัง' : 'ก่อน'} ${n} คือเลขอะไร?`, ans, [after ? n - 1 : n + 1, n + (after ? 2 : -2) >= 0 ? n + (after ? 2 : -2) : n + 3]);
+  } },
+  { id: 'thdigit', type: 'quiz', title: 'เลขไทย', gen() {
+    const n = rand(0, 20), toThai = Math.random() < 0.5, ws = near(n, 0, 20);
+    return toThai
+      ? mkq(`${n} เขียนเป็นเลขไทยว่าอะไร?`, thDigits(n), ws.map(thDigits), { say: `${thNum(n)} เขียนเป็นเลขไทยว่าอะไร` })
+      : mkq(`${thDigits(n)} คือเลขอะไร?`, n, ws, { say: 'เลขไทยนี้คือเลขอะไร' });
+  } },
+  { id: 'shape', type: 'quiz', title: 'รูปทรง', gen() {
+    const [name, e] = pick(SHAPES);
+    return mkq(`รูปไหนคือ${name}?`, e, others(SHAPES, 2, [[name]], x => x[0]).map(x => x[1]), { say: `รูปไหนคือ${name}` });
+  } },
+  { id: 'pattern', type: 'quiz', title: 'อะไรต่อไป', gen() {
+    const set = pick(PATTERN_SETS), len = rand(4, 6), seq = Array.from({ length: len + 1 }, (_, i) => set[i % set.length]);
+    const ans = seq.pop(), extra = pick(COUNT_EMOJI.filter(x => !set.includes(x)));
+    return mkq('ต่อไปคืออะไร?', ans, [...set.filter(x => x !== ans), extra], { e: seq.join(''), say: 'ดูรูปแล้วตอบว่าต่อไปคืออะไร', mk: seq.join('') });
+  } },
+  { id: 'write', type: 'trace', title: 'คัดตัวเลข', gen() {
+    const n = rand(0, 20), thai = Math.random() < 0.3;
+    return { w: thai ? thDigits(n) : String(n), th: thai ? `เลขไทย ${n}` : '', say: `เขียนเลข ${thNum(n)}` };
+  } }
+];
+
+/* ------------------------------- Thai -------------------------------- */
+// [word, emoji, main vowel] (words chosen so they use a single vowel form)
+const THAI_BANK = [
+  ['ตา', '👀', '◌า'], ['ขา', '🦵', '◌า'], ['ปลา', '🐟', '◌า'], ['หมา', '🐶', '◌า'], ['ยา', '💊', '◌า'], ['นา', '🌾', '◌า'],
+  ['ชา', '🍵', '◌า'], ['ม้า', '🐴', '◌า'], ['ช้าง', '🐘', '◌า'], ['ปากกา', '🖊️', '◌า'], ['ศาลา', '🛖', '◌า'], ['จาน', '🍽️', '◌า'],
+  ['บ้าน', '🏠', '◌า'], ['ดาว', '⭐', '◌า'], ['ข้าว', '🍚', '◌า'], ['กางเกง', '👖', ''],
+  ['มะระ', '🥒', '◌ะ'], ['กระทะ', '🍳', '◌ะ'],
+  ['ลิง', '🐒', '◌ิ'], ['หิน', '🪨', '◌ิ'], ['บิน', '✈️', '◌ิ'], ['กิ่ง', '🌿', '◌ิ'], ['ปิ่น', '📌', '◌ิ'],
+  ['ผี', '👻', '◌ี'], ['มีด', '🔪', '◌ี'], ['หมี', '🐻', '◌ี'], ['สี', '🎨', '◌ี'], ['ตี', '🥁', '◌ี'], ['ปีก', '🪽', '◌ี'],
+  ['ผึ้ง', '🐝', '◌ึ'], ['มือ', '✋', '◌ือ'], ['ซื้อ', '🛒', '◌ือ'],
+  ['กุ้ง', '🦐', '◌ุ'], ['ถุง', '🛍️', '◌ุ'], ['ลุง', '👴', '◌ุ'], ['รุ้ง', '🌈', '◌ุ'], ['ยุง', '🦟', '◌ุ'], ['ขลุ่ย', '🪈', '◌ุ'],
+  ['ปู', '🦀', '◌ู'], ['งู', '🐍', '◌ู'], ['หู', '👂', '◌ู'], ['หมู', '🐷', '◌ู'], ['รู', '🕳️', '◌ู'], ['ครู', '🧑‍🏫', '◌ู'], ['ชู', '🙌', '◌ู'],
+  ['เมฆ', '☁️', 'เ◌'], ['เลข', '🔢', 'เ◌'], ['เพลง', '🎵', 'เ◌'], ['เกเร', '😜', 'เ◌'],
+  ['แมว', '🐱', 'แ◌'], ['แม่', '👩', 'แ◌'], ['แพ', '🛶', 'แ◌'], ['แขน', '💪', 'แ◌'], ['แหวน', '💍', 'แ◌'], ['แกง', '🍛', 'แ◌'],
+  ['โบ', '🎀', 'โ◌'], ['โลก', '🌍', 'โ◌'], ['โคม', '🏮', 'โ◌'], ['โอ่ง', '🏺', 'โ◌'],
+  ['ใบ', '🍃', 'ใ◌'], ['ใจ', '💗', 'ใ◌'], ['ใส่', '👕', 'ใ◌'],
+  ['ไก่', '🐔', 'ไ◌'], ['ไข่', '🥚', 'ไ◌'], ['ไฟ', '🔥', 'ไ◌'], ['ไม้', '🪵', 'ไ◌'], ['ไห', '🏺', 'ไ◌'],
+  ['น้ำ', '💧', '◌ำ'], ['ดำ', '⚫', '◌ำ'], ['ทำ', '🛠️', '◌ำ'], ['ขำ', '😂', '◌ำ'], ['รำ', '💃', '◌ำ'], ['ส้มตำ', '🥗', '◌ำ'],
+  ['เต่า', '🐢', 'เ◌า'], ['เท้า', '🦶', 'เ◌า'], ['เตา', '♨️', 'เ◌า'], ['เข่า', '🦵', 'เ◌า'], ['เขา', '🦌', 'เ◌า'],
+  ['เตียง', '🛏️', 'เ◌ีย'], ['เทียน', '🕯️', 'เ◌ีย'], ['เปีย', '👧', 'เ◌ีย'], ['เรียน', '📚', 'เ◌ีย'],
+  ['เสือ', '🐯', 'เ◌ือ'], ['เรือ', '🚤', 'เ◌ือ'], ['เกลือ', '🧂', 'เ◌ือ'], ['เสื้อ', '👕', 'เ◌ือ'], ['เนื้อ', '🥩', 'เ◌ือ'],
+  ['วัว', '🐄', '◌ัว'], ['บัว', '🪷', '◌ัว'], ['ถั่ว', '🥜', '◌ัว'], ['กลัว', '😱', '◌ัว'], ['หัว', '🙆', '◌ัว'],
+  ['แพะ', '🐐', 'แ◌ะ'], ['แกะ', '🐑', 'แ◌ะ'], ['เตะ', '⚽', 'เ◌ะ'], ['เกาะ', '🏝️', 'เ◌าะ'], ['เคาะ', '🚪', 'เ◌าะ'], ['โต๊ะ', '🪑', 'โ◌ะ'],
+  // multi-vowel words: used for pictures, reading and writing only
+  ['กะลา', '🥥', ''], ['ตะปู', '🔩', ''], ['ตะกร้า', '🧺', ''], ['กระทง', '🪷', ''], ['ขวดยา', '💊', ''], ['จำปี', '🌼', ''],
+  ['เรือใบ', '⛵', ''], ['รถไฟ', '🚂', ''], ['ดอกไม้', '🌸', ''], ['ผีเสื้อ', '🦋', ''], ['นาฬิกา', '⏰', ''], ['ร่ม', '☂️', ''],
+  ['กบ', '🐸', ''], ['มด', '🐜', ''], ['รถ', '🚗', ''], ['นก', '🐦', ''], ['ส้ม', '🍊', ''], ['ฝน', '🌧️', ''], ['ตุ๊กตา', '🧸', ''],
+  ['กล้วย', '🍌', ''], ['หนังสือ', '📚', ''], ['แตงโม', '🍉', ''], ['ไอศกรีม', '🍦', ''], ['ช้อน', '🥄', ''], ['ขนม', '🍪', '']
+].map(([w, e, v]) => ({ w, e, v }));
+const VOWEL_WORDS = THAI_BANK.filter(x => x.v);
+const VOWEL_FORMS = [...new Set(VOWEL_WORDS.map(x => x.v))];
+const CONS44 = ['ก ไก่', 'ข ไข่', 'ฃ ขวด', 'ค ควาย', 'ฅ คน', 'ฆ ระฆัง', 'ง งู', 'จ จาน', 'ฉ ฉิ่ง', 'ช ช้าง', 'ซ โซ่', 'ฌ เฌอ',
+  'ญ หญิง', 'ฎ ชฎา', 'ฏ ปฏัก', 'ฐ ฐาน', 'ฑ มณโฑ', 'ฒ ผู้เฒ่า', 'ณ เณร', 'ด เด็ก', 'ต เต่า', 'ถ ถุง', 'ท ทหาร', 'ธ ธง',
+  'น หนู', 'บ ใบไม้', 'ป ปลา', 'ผ ผึ้ง', 'ฝ ฝา', 'พ พาน', 'ฟ ฟัน', 'ภ สำเภา', 'ม ม้า', 'ย ยักษ์', 'ร เรือ', 'ล ลิง',
+  'ว แหวน', 'ศ ศาลา', 'ษ ฤๅษี', 'ส เสือ', 'ห หีบ', 'ฬ จุฬา', 'อ อ่าง', 'ฮ นกฮูก'];
+const firstCons = w => Array.from(w).find(ch => /[\u0E01-\u0E2E]/.test(ch));
+// Replace each part of the vowel form (e.g. "เ◌ือ" -> "เ", "ือ") with a blank.
+function blankVowel(word, v) {
+  let out = word;
+  v.split('◌').filter(Boolean).forEach(part => {
+    // A tone mark may sit inside a vowel form (ถั่ว = ถ ั ่ ว), so allow one between its characters.
+    const re = new RegExp(Array.from(part).join('[\u0E48-\u0E4B]?'));
+    out = out.replace(re, '_');
+  });
+  return out;
+}
+
+const THAI_GENS = [
+  { id: 'vowel', type: 'quiz', title: 'คำนี้ใช้สระอะไร', gen() {
+    const it = pick(VOWEL_WORDS);
+    return mkq(it.w, it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `คำว่า ${it.w} ใช้สระอะไร` });
+  } },
+  { id: 'fill', type: 'quiz', title: 'เติมสระให้ถูก', gen() {
+    const it = pick(VOWEL_WORDS);
+    return mkq(blankVowel(it.w, it.v), it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `${it.w} เติมสระอะไร`, mk: it.w });
+  } },
+  { id: 'pic', type: 'quiz', title: 'คำนี้คือภาพไหน', gen() {
+    const it = pick(THAI_BANK);
+    return mkq(it.w, it.e, others(THAI_BANK, 2, it, x => x.e).map(x => x.e), { say: `${it.w} อยู่ภาพไหน` });
+  } },
+  { id: 'word', type: 'quiz', title: 'ภาพนี้คือคำว่าอะไร', gen() {
+    const it = pick(THAI_BANK);
+    return mkq('ภาพนี้คือคำว่าอะไร?', it.w, others(THAI_BANK, 2, it, x => x.w).map(x => x.w), { e: it.e, mk: it.w });
+  } },
+  { id: 'first', type: 'quiz', title: 'ขึ้นต้นด้วยตัวอะไร', gen() {
+    const it = pick(THAI_BANK), c = firstCons(it.w);
+    const pool = CONS44.map(x => x[0]);
+    return mkq(`${it.w} ขึ้นต้นด้วยตัวอะไร?`, c, others(pool, 2, c), { e: it.e, say: `คำว่า ${it.w} ขึ้นต้นด้วยพยัญชนะตัวอะไร`, mk: it.w });
+  } },
+  { id: 'cons', type: 'quiz', title: 'ก ไก่ ถึง ฮ นกฮูก', gen() {
+    const it = pick(CONS44);
+    return mkq(it[0], it, others(CONS44, 2, it), { say: 'ตัวอักษรนี้ชื่ออะไร' });
+  } },
+  { id: 'read', type: 'speak', title: 'ฝึกอ่าน', gen() { const it = pick(THAI_BANK); return { w: it.w, e: it.e }; } },
+  { id: 'write', type: 'trace', title: 'คัดลายมือ', gen() {
+    if (Math.random() < 0.3) { const c = pick(CONS44); return { w: c[0], th: c, say: `คัด ${c}` }; }
+    const it = pick(THAI_BANK); return { w: it.w, e: it.e };
+  } }
+];
+
+/* ------------------------------ English ------------------------------ */
+// [word, emoji, Thai meaning, group]
+const ENG_BANK = [
+  ['cat', '🐱', 'แมว', 'animal'], ['dog', '🐶', 'สุนัข', 'animal'], ['fish', '🐟', 'ปลา', 'animal'], ['bird', '🐦', 'นก', 'animal'],
+  ['duck', '🦆', 'เป็ด', 'animal'], ['cow', '🐄', 'วัว', 'animal'], ['pig', '🐷', 'หมู', 'animal'], ['chicken', '🐔', 'ไก่', 'animal'],
+  ['frog', '🐸', 'กบ', 'animal'], ['lion', '🦁', 'สิงโต', 'animal'], ['monkey', '🐒', 'ลิง', 'animal'], ['turtle', '🐢', 'เต่า', 'animal'],
+  ['elephant', '🐘', 'ช้าง', 'animal'], ['rabbit', '🐰', 'กระต่าย', 'animal'], ['horse', '🐴', 'ม้า', 'animal'], ['bear', '🐻', 'หมี', 'animal'],
+  ['tiger', '🐯', 'เสือ', 'animal'], ['snake', '🐍', 'งู', 'animal'], ['bee', '🐝', 'ผึ้ง', 'animal'], ['ant', '🐜', 'มด', 'animal'],
+  ['eye', '👁️', 'ตา', 'body'], ['ear', '👂', 'หู', 'body'], ['nose', '👃', 'จมูก', 'body'], ['mouth', '👄', 'ปาก', 'body'],
+  ['hand', '✋', 'มือ', 'body'], ['foot', '🦶', 'เท้า', 'body'], ['arm', '💪', 'แขน', 'body'], ['leg', '🦵', 'ขา', 'body'], ['tooth', '🦷', 'ฟัน', 'body'],
+  ['hat', '🎩', 'หมวก', 'clothes'], ['sock', '🧦', 'ถุงเท้า', 'clothes'], ['boot', '🥾', 'รองเท้าบูท', 'clothes'], ['scarf', '🧣', 'ผ้าพันคอ', 'clothes'],
+  ['shirt', '👕', 'เสื้อ', 'clothes'], ['dress', '👗', 'ชุดกระโปรง', 'clothes'], ['glove', '🧤', 'ถุงมือ', 'clothes'], ['cap', '🧢', 'หมวกแก๊ป', 'clothes'],
+  ['apple', '🍎', 'แอปเปิ้ล', 'food'], ['banana', '🍌', 'กล้วย', 'food'], ['orange', '🍊', 'ส้ม', 'food'], ['grape', '🍇', 'องุ่น', 'food'],
+  ['mango', '🥭', 'มะม่วง', 'food'], ['egg', '🥚', 'ไข่', 'food'], ['cake', '🍰', 'เค้ก', 'food'], ['milk', '🥛', 'นม', 'food'], ['rice', '🍚', 'ข้าว', 'food'],
+  ['ball', '⚽', 'ลูกบอล', 'thing'], ['book', '📖', 'หนังสือ', 'thing'], ['pen', '🖊️', 'ปากกา', 'thing'], ['bag', '🎒', 'กระเป๋า', 'thing'],
+  ['car', '🚗', 'รถยนต์', 'thing'], ['bus', '🚌', 'รถบัส', 'thing'], ['bed', '🛏️', 'เตียง', 'thing'], ['cup', '🥤', 'แก้ว', 'thing'],
+  ['sun', '☀️', 'ดวงอาทิตย์', 'thing'], ['moon', '🌙', 'ดวงจันทร์', 'thing'], ['star', '⭐', 'ดาว', 'thing'], ['tree', '🌳', 'ต้นไม้', 'thing'],
+  ['house', '🏠', 'บ้าน', 'thing'], ['mop', '🧹', 'ไม้ถูพื้น', 'thing'], ['log', '🪵', 'ท่อนซุง', 'thing'], ['fog', '🌫️', 'หมอก', 'thing'],
+  ['shop', '🏪', 'ร้านค้า', 'thing'], ['cop', '👮', 'ตำรวจ', 'thing'], ['jog', '🏃', 'วิ่งเหยาะๆ', 'thing'], ['blanket', '🛌', 'ผ้าห่ม', 'thing'],
+  ['red', '🔴', 'สีแดง', 'color'], ['blue', '🔵', 'สีน้ำเงิน', 'color'], ['green', '🟢', 'สีเขียว', 'color'], ['yellow', '🟡', 'สีเหลือง', 'color'],
+  ['purple', '🟣', 'สีม่วง', 'color'], ['black', '⚫', 'สีดำ', 'color'], ['white', '⚪', 'สีขาว', 'color'], ['brown', '🟤', 'สีน้ำตาล', 'color']
+].map(([w, e, th, g]) => ({ w, e, th, g }));
+const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const ALPHA = 'abcdefghijklmnopqrstuvwxyz'.split('');
+const LOOKALIKE = { b: 'dp', d: 'bq', p: 'qb', q: 'pg', m: 'nw', n: 'mh', h: 'nb', u: 'nv', v: 'uw', w: 'mv', i: 'lj', l: 'it', t: 'fl', f: 't', g: 'qy', e: 'ca', a: 'oe', c: 'eo', o: 'ca', j: 'i', y: 'vg' };
+const lettersNear = ch => { const s = (LOOKALIKE[ch] || '').split(''); return [...s, ...others(ALPHA, 3, [ch, ...s])].slice(0, 2); };
+const PHRASES = [['Hello', 'สวัสดี', '👋'], ['Goodbye', 'ลาก่อน', '👋'], ['Thank you', 'ขอบคุณ', '🙏'], ['Good morning', 'สวัสดีตอนเช้า', '🌅'],
+  ['I am a boy.', 'ฉันเป็นเด็กผู้ชาย', '👦'], ['I am a girl.', 'ฉันเป็นเด็กผู้หญิง', '👧'], ['How are you?', 'สบายดีไหม', '😊'], ['I am fine.', 'ฉันสบายดี', '😄'],
+  ['Sorry', 'ขอโทษ', '🙇'], ['Yes', 'ใช่', '👍'], ['No', 'ไม่ใช่', '👎']];
+// Common short English words, so "fill the first letter" never has two right answers.
+const REAL_WORDS = new Set(ENG_BANK.map(x => x.w).concat(('dice mice nice rice hog bog cog dog fog jog log bat cat fat hat mat pat rat sat vat ' +
+  'den hen men pen ten bed fed led red wed bun fun gun nun pun run sun bus cup pup bar car far jar tar hop mop pop top cop shop ' +
+  'big dig fig gig jig pig rig wig bag gag hag lag nag rag sag tag wag box fox pox cake bake lake make rake take wake bee fee see ' +
+  'ant pants ball call fall hall mall tall wall book cook hook look nook rook took egg beg keg leg peg arm farm harm ear dear fear ' +
+  'gear hear near pear rear sear tear wear year bear cow bow how now row sow tow vow wow sock dock lock rock duck luck muck puck ' +
+  'tuck tree free moon noon soon fish dish wish bird cap gap lap map nap rap sap tap hand band land sand wand foot boot hoot root ' +
+  'nose hose pose rose milk silk lion eye bye dye rye house mouse star tooth arm cab dab jab tab lab mango tiger ' +
+  'leg peg glove love dove cup pup cape tape grape shape bear wear horse worse duck tuck chicken sock lock frog cog snake lake make ' +
+  'shirt dirt dress press brown crown green queen blue glue black back white kite bite red bed').split(' ')));
+const sameGroup = it => { const g = ENG_BANK.filter(x => x.g === it.g && x.e !== it.e); return g.length >= 2 ? g : ENG_BANK.filter(x => x.e !== it.e); };
+
+const ENG_GENS = [
+  { id: 'abc', type: 'quiz', title: 'A คู่กับ a', gen() {
+    const ch = pick(ALPHA), up = Math.random() < 0.65, wr = lettersNear(ch);
+    return up
+      ? mkq(ch.toUpperCase(), ch, wr, { say: `Capital ${ch.toUpperCase()}. Which small letter?` })
+      : mkq(ch, ch.toUpperCase(), wr.map(x => x.toUpperCase()), { say: `Small ${ch}. Which capital letter?` });
+  } },
+  { id: 'num', type: 'quiz', title: 'one two three', gen() {
+    const n = rand(1, 10), ws = near(n, 0, 10);
+    return Math.random() < 0.5
+      ? mkq(NUM_WORDS[n], n, ws, { say: NUM_WORDS[n] })
+      : mkq(String(n), NUM_WORDS[n], ws.map(x => NUM_WORDS[x]), { say: `Which word is ${n}?` });
+  } },
+  { id: 'pic', type: 'quiz', title: 'คำศัพท์กับภาพ', gen() {
+    const it = pick(ENG_BANK);
+    return mkq(it.w, it.e, others(sameGroup(it), 2, []).map(x => x.e), { say: it.w });
+  } },
+  { id: 'word', type: 'quiz', title: 'ภาพนี้คืออะไร', gen() {
+    const it = pick(ENG_BANK);
+    return mkq('What is this?', it.w, others(sameGroup(it), 2, []).map(x => x.w), { e: it.e, say: 'What is this?', mk: it.w });
+  } },
+  { id: 'mean', type: 'quiz', title: 'คำศัพท์กับความหมาย', gen() {
+    if (Math.random() < 0.2) { const p = pick(PHRASES); return mkq(p[0], p[1], others(PHRASES, 2, [p], x => x[1]).map(x => x[1]), { e: p[2], say: p[0] }); }
+    const it = pick(ENG_BANK);
+    return mkq(it.w, it.th, others(ENG_BANK, 2, it, x => x.th).map(x => x.th), { e: it.e, say: it.w });
+  } },
+  { id: 'letter', type: 'quiz', title: 'เลือกอักษรเติม', gen() {
+    const it = pick(ENG_BANK.filter(x => x.w.length <= 6)), ch = it.w[0], rest = it.w.slice(1);
+    // Wrong letters must not make another real word (e.g. _og: d/f/j/l are all words).
+    const cand = [...lettersNear(ch), ...shuffle(ALPHA.slice())].filter(x => x !== ch && !REAL_WORDS.has(x + rest));
+    return mkq(`_${rest} = ${it.th}`, ch, [...new Set(cand)].slice(0, 2), { e: it.e, say: it.w, mk: it.w });
+  } },
+  { id: 'say', type: 'speak', title: 'Speak', gen() {
+    if (Math.random() < 0.3) { const p = pick(PHRASES); return { w: p[0], th: p[1], e: p[2] }; }
+    const it = pick(ENG_BANK); return { w: it.w, th: it.th, e: it.e };
+  } },
+  { id: 'write', type: 'trace', title: 'Read and Write', gen() {
+    if (Math.random() < 0.4) { const ch = pick(ALPHA); return { w: ch.toUpperCase() + ch, say: `${ch.toUpperCase()}. ${ch}.` }; }
+    const it = pick(ENG_BANK.filter(x => x.w.length <= 6)); return { w: it.w, th: it.th, e: it.e };
+  } }
+];
+
 const BUILTIN_PACKS = [{
-  format: 'kids-learning-pack', version: 1, id: 'core-k3', title: 'แบบฝึกเพิ่ม อ.3 (ในแอป)',
+  format: 'kids-learning-pack', version: 1, id: 'core-k3', title: 'แบบฝึกเพิ่ม อ.3 (ในแอป)', lessons: [],
   subjects: [
-    {
-      id: 'math', name: 'คณิตศาสตร์ (แบบฝึก)', icon: '🔢', color: '#f4a261', desc: 'นับ • เติมเลข • = ≠ • + −',
-      activities: [
-        { id: 'count', type: 'quiz', title: 'นับภาพ', lang: 'th-TH', items: [
-          q3('มีกี่อัน?', ['3', '4', '5'], '4', '🍎🍎🍎🍎', 'แอปเปิ้ลมีกี่ผล'),
-          q3('มีกี่อัน?', ['2', '3', '4'], '3', '💛💛💛', 'หัวใจมีกี่ดวง'),
-          q3('มีกี่อัน?', ['5', '6', '7'], '5', '🎈🎈🎈🎈🎈', 'ลูกโป่งมีกี่ลูก'),
-          q3('มีกี่อัน?', ['6', '7', '8'], '7', '🍦🍦🍦🍦🍦🍦🍦', 'ไอศกรีมมีกี่แท่ง'),
-          q3('มีกี่อัน?', ['6', '8', '9'], '8', '🔺🔺🔺🔺🔺🔺🔺🔺', 'สามเหลี่ยมมีกี่รูป'),
-          q3('มีกี่อัน?', ['4', '5', '6'], '6', '⭐⭐⭐⭐⭐⭐', 'ดาวมีกี่ดวง')
-        ] },
-        { id: 'next', type: 'quiz', title: 'เติมเลขที่หายไป', lang: 'th-TH', items: [
-          q3('1 , ? , 3', ['2', '4', '5'], '2', '', 'หนึ่ง อะไร สาม'),
-          q3('4 , 5 , ?', ['3', '6', '7'], '6', '', 'สี่ ห้า อะไร'),
-          q3('7 , 8 , ?', ['9', '10', '6'], '9', '', 'เจ็ด แปด อะไร'),
-          q3('10 , ? , 12', ['13', '11', '9'], '11', '', 'สิบ อะไร สิบสอง'),
-          q3('13 , 14 , ?', ['15', '12', '16'], '15', '', 'สิบสาม สิบสี่ อะไร'),
-          q3('16 , ? , 18', ['19', '17', '15'], '17', '', 'สิบหก อะไร สิบแปด')
-        ] },
-        { id: 'eq', type: 'quiz', title: '= หรือ ≠', lang: 'th-TH', items: [
-          q3('9 ☐ 6', ['=', '≠'], '≠', '', 'เก้า กับ หก เท่ากันไหม'),
-          q3('8 ☐ 8', ['=', '≠'], '=', '', 'แปด กับ แปด เท่ากันไหม'),
-          q3('7 ☐ 7', ['=', '≠'], '=', '', 'เจ็ด กับ เจ็ด เท่ากันไหม'),
-          q3('10 ☐ 12', ['=', '≠'], '≠', '', 'สิบ กับ สิบสอง เท่ากันไหม'),
-          q3('3 ☐ 3', ['=', '≠'], '=', '', 'สาม กับ สาม เท่ากันไหม'),
-          q3('5 ☐ 2', ['=', '≠'], '≠', '', 'ห้า กับ สอง เท่ากันไหม')
-        ] },
-        { id: 'sign', type: 'quiz', title: '+ หรือ −', lang: 'th-TH', items: [
-          q3('5 ☐ 2 = 7', ['+', '−'], '+', '', 'ห้า อะไร สอง เท่ากับ เจ็ด บวกหรือลบ'),
-          q3('4 ☐ 4 = 8', ['+', '−'], '+', '', 'สี่ อะไร สี่ เท่ากับ แปด บวกหรือลบ'),
-          q3('9 ☐ 3 = 6', ['+', '−'], '−', '', 'เก้า อะไร สาม เท่ากับ หก บวกหรือลบ'),
-          q3('8 ☐ 5 = 3', ['+', '−'], '−', '', 'แปด อะไร ห้า เท่ากับ สาม บวกหรือลบ'),
-          q3('7 ☐ 2 = 9', ['+', '−'], '+', '', 'เจ็ด อะไร สอง เท่ากับ เก้า บวกหรือลบ')
-        ] },
-        { id: 'missing', type: 'quiz', title: 'เติมตัวเลขให้ถูก', lang: 'th-TH', items: [
-          q3('5 + ? = 8', ['2', '3', '4'], '3', '', 'ห้า บวก อะไร เท่ากับ แปด'),
-          q3('6 + ? = 10', ['4', '5', '3'], '4', '', 'หก บวก อะไร เท่ากับ สิบ'),
-          q3('9 + ? = 13', ['3', '4', '5'], '4', '', 'เก้า บวก อะไร เท่ากับ สิบสาม'),
-          q3('10 + ? = 16', ['5', '6', '7'], '6', '', 'สิบ บวก อะไร เท่ากับ สิบหก'),
-          q3('13 + ? = 17', ['3', '4', '5'], '4', '', 'สิบสาม บวก อะไร เท่ากับ สิบเจ็ด')
-        ] },
-        { id: 'max', type: 'quiz', title: 'เลขไหนมากที่สุด', lang: 'th-TH', items: [
-          q3('เลขไหนมากที่สุด?', ['2', '3', '4'], '4', '🏆', 'สอง สาม สี่ เลขไหนมากที่สุด'),
-          q3('เลขไหนมากที่สุด?', ['4', '6', '2'], '6', '🏆', 'สี่ หก สอง เลขไหนมากที่สุด'),
-          q3('เลขไหนมากที่สุด?', ['7', '5', '3'], '7', '🏆', 'เจ็ด ห้า สาม เลขไหนมากที่สุด'),
-          q3('เลขไหนมากที่สุด?', ['10', '12', '8'], '12', '🏆', 'สิบ สิบสอง แปด เลขไหนมากที่สุด'),
-          q3('เลขไหนมากที่สุด?', ['6', '8', '4'], '8', '🏆', 'หก แปด สี่ เลขไหนมากที่สุด')
-        ] },
-        { id: 'sub', type: 'quiz', title: 'หาผลลบ', lang: 'th-TH', items: [
-          q3('7 − 3 = ?', ['4', '3', '5'], '4', '', 'เจ็ด ลบ สาม เท่ากับเท่าไหร่'),
-          q3('9 − 2 = ?', ['6', '7', '8'], '7', '', 'เก้า ลบ สอง เท่ากับเท่าไหร่'),
-          q3('7 − 1 = ?', ['6', '5', '8'], '6', '', 'เจ็ด ลบ หนึ่ง เท่ากับเท่าไหร่'),
-          q3('5 − 4 = ?', ['2', '1', '0'], '1', '', 'ห้า ลบ สี่ เท่ากับเท่าไหร่'),
-          q3('8 − 6 = ?', ['3', '2', '4'], '2', '', 'แปด ลบ หก เท่ากับเท่าไหร่')
-        ] },
-        { id: 'write', type: 'trace', title: 'คัดตัวเลข', lang: 'th-TH', items:
-          ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map(w => ({ w, say: `เขียนเลข ${w}` })) }
-      ]
-    },
-    {
-      id: 'thai', name: 'ภาษาไทย (แบบฝึก)', icon: 'กขค', color: '#e76f51', desc: 'สระ • เติมสระ • คัดคำ',
-      activities: [
-        { id: 'vowel', type: 'quiz', title: 'คำนี้ใช้สระอะไร', lang: 'th-TH', items: [
-          q3('มะระ', ['◌ะ', '◌า', 'เ◌'], '◌ะ', '🥒', 'มะระ ใช้สระอะไร'),
-          q3('มานา', ['◌ะ', '◌า', '◌ู'], '◌า', '👧', 'มานา ใช้สระอะไร'),
-          q3('เกเร', ['เ◌', 'แ◌', '◌ำ'], 'เ◌', '😜', 'เกเร ใช้สระอะไร'),
-          q3('ทำ', ['◌ำ', '◌า', '◌ู'], '◌ำ', '🛠️', 'ทำ ใช้สระอะไร'),
-          q3('ดูปู', ['◌ิ', '◌ู', '◌า'], '◌ู', '🦀', 'ดูปู ใช้สระอะไร'),
-          q3('ปิ่น', ['◌ี', '◌ิ', '◌ุ'], '◌ิ', '📌', 'ปิ่น ใช้สระอะไร'),
-          q3('กุ้ง', ['◌ุ', '◌ู', '◌ิ'], '◌ุ', '🦐', 'กุ้ง ใช้สระอะไร'),
-          q3('เปีย', ['เ◌ีย', 'เ◌', '◌ี'], 'เ◌ีย', '👧', 'เปีย ใช้สระอะไร'),
-          q3('แพะ', ['แ◌ะ', 'เ◌ะ', 'แ◌'], 'แ◌ะ', '🐐', 'แพะ ใช้สระอะไร'),
-          q3('เตะ', ['แ◌ะ', 'เ◌ะ', 'โ◌ะ'], 'เ◌ะ', '⚽', 'เตะ ใช้สระอะไร'),
-          q3('เกาะ', ['เ◌าะ', 'เ◌ะ', 'เ◌ือ'], 'เ◌าะ', '🏝️', 'เกาะ ใช้สระอะไร'),
-          q3('เลอะ', ['เ◌อะ', 'เ◌ะ', 'เ◌าะ'], 'เ◌อะ', '🎨', 'เลอะ ใช้สระอะไร'),
-          q3('โต๊ะ', ['โ◌ะ', 'โ◌', 'เ◌ะ'], 'โ◌ะ', '🪑', 'โต๊ะ ใช้สระอะไร'),
-          q3('ใส่', ['ใ◌', 'ไ◌', 'เ◌'], 'ใ◌', '👕', 'ใส่ ใช้สระอะไร')
-        ] },
-        { id: 'fill', type: 'quiz', title: 'เติมสระให้ถูก', lang: 'th-TH', items: [
-          q3('ม_ร_', ['ะ', 'า', 'ำ'], 'ะ', '🥒', 'มะระ เติมสระอะไร'),
-          q3('ส้มต_', ['า', 'ำ', 'ะ'], 'ำ', '🥗', 'ส้มตำ เติมสระอะไร'),
-          q3('กะล_', ['า', 'ะ', 'ำ'], 'า', '🥥', 'กะลา เติมสระอะไร'),
-          q3('ต_ปู', ['ะ', 'า', 'ำ'], 'ะ', '🔩', 'ตะปู เติมสระอะไร'),
-          q3('จ_ปี', ['า', 'ำ', 'ะ'], 'ำ', '🌼', 'จำปี เติมสระอะไร'),
-          q3('_ส่_จ', ['ใ', 'ไ', 'เ'], 'ใ', '💗', 'ใส่ใจ เติมสระอะไร'),
-          q3('_ต๊_', ['โ ะ', 'เ ะ', 'แ ะ'], 'โ ะ', '🪑', 'โต๊ะ เติมสระอะไร'),
-          q3('_ก_', ['แ ะ', 'เ ะ', 'โ ะ'], 'แ ะ', '🐑', 'แกะ เติมสระอะไร')
-        ] },
-        { id: 'pic', type: 'quiz', title: 'จับคู่คำกับภาพ', lang: 'th-TH', items: [
-          q3('กระทะ', ['🍳', '🧺', '🥥'], '🍳', '', 'กระทะ อยู่ภาพไหน'),
-          q3('ตะกร้า', ['🔩', '🧺', '🍳'], '🧺', '', 'ตะกร้า อยู่ภาพไหน'),
-          q3('กะลา', ['🥥', '🪷', '🧺'], '🥥', '', 'กะลา อยู่ภาพไหน'),
-          q3('ตะปู', ['🍳', '🔩', '🥥'], '🔩', '', 'ตะปู อยู่ภาพไหน'),
-          q3('กระทง', ['🪷', '🔩', '🍳'], '🪷', '', 'กระทง อยู่ภาพไหน'),
-          q3('เรือใบ', ['🚂', '⛵', '🌼'], '⛵', '', 'เรือใบ อยู่ภาพไหน'),
-          q3('รถไฟ', ['🚂', '⛵', '🖊️'], '🚂', '', 'รถไฟ อยู่ภาพไหน'),
-          q3('ปากกา', ['💊', '🖊️', '🛖'], '🖊️', '', 'ปากกา อยู่ภาพไหน')
-        ] },
-        { id: 'read', type: 'speak', title: 'ฝึกอ่าน', lang: 'th-TH', items: [
-          { w: 'มะระ', e: '🥒' }, { w: 'กระทะ', e: '🍳' }, { w: 'กะลา', e: '🥥' }, { w: 'กระทง', e: '🪷' },
-          { w: 'ตะปู', e: '🔩' }, { w: 'ตะกร้า', e: '🧺' }, { w: 'ศาลา', e: '🛖' }, { w: 'ขวดยา', e: '💊' },
-          { w: 'ปากกา', e: '🖊️' }, { w: 'จำปี', e: '🌼' }, { w: 'เรือใบ', e: '⛵' }, { w: 'รถไฟ', e: '🚂' },
-          { w: 'ส้มตำ', e: '🥗' }, { w: 'แพะ', e: '🐐' }, { w: 'แกะ', e: '🐑' }, { w: 'เกาะ', e: '🏝️' },
-          { w: 'โต๊ะ', e: '🪑' }, { w: 'กุ้ง', e: '🦐' }
-        ] },
-        { id: 'write', type: 'trace', title: 'คัดลายมือ', lang: 'th-TH', items: [
-          { w: 'มะระ', e: '🥒' }, { w: 'กระทะ', e: '🍳' }, { w: 'กะลา', e: '🥥' }, { w: 'ศาลา', e: '🛖' },
-          { w: 'ขวดยา', e: '💊' }, { w: 'ปากกา', e: '🖊️' }, { w: 'จำปี', e: '🌼' }, { w: 'เรือใบ', e: '⛵' },
-          { w: 'รถไฟ', e: '🚂' }, { w: 'แพะ', e: '🐐' }
-        ] }
-      ]
-    },
-    {
-      id: 'eng', name: 'English (แบบฝึก)', icon: '🔤', color: '#2a9d8f', desc: 'A-a • one-five • Words',
-      activities: [
-        { id: 'abc', type: 'quiz', title: 'A คู่กับ a', lang: 'en-US', items: [
-          q3('A', ['b', 'a', 'h'], 'a', '', 'Capital A. Which small letter?'),
-          q3('B', ['b', 'd', 'e'], 'b', '', 'Capital B. Which small letter?'),
-          q3('H', ['m', 'n', 'h'], 'h', '', 'Capital H. Which small letter?'),
-          q3('M', ['m', 'n', 'w'], 'm', '', 'Capital M. Which small letter?'),
-          q3('E', ['a', 'e', 'c'], 'e', '', 'Capital E. Which small letter?'),
-          q3('T', ['f', 't', 'l'], 't', '', 'Capital T. Which small letter?'),
-          q3('D', ['b', 'd', 'p'], 'd', '', 'Capital D. Which small letter?'),
-          q3('G', ['p', 'q', 'g'], 'g', '', 'Capital G. Which small letter?')
-        ] },
-        { id: 'num', type: 'quiz', title: 'one two three', lang: 'en-US', items: [
-          q3('one', ['2', '1', '3'], '1', '', 'one'), q3('two', ['2', '5', '4'], '2', '', 'two'),
-          q3('three', ['5', '4', '3'], '3', '', 'three'), q3('four', ['4', '1', '3'], '4', '', 'four'),
-          q3('five', ['3', '5', '2'], '5', '', 'five')
-        ] },
-        { id: 'words', type: 'quiz', title: 'คำศัพท์กับภาพ', lang: 'en-US', items: [
-          q3('arm', ['💪', '👄', '👁️'], '💪', '', 'arm'), q3('mouth', ['🦶', '👄', '✋'], '👄', '', 'mouth'),
-          q3('hand', ['✋', '🦶', '👁️'], '✋', '', 'hand'), q3('foot', ['💪', '👄', '🦶'], '🦶', '', 'foot'),
-          q3('eye', ['👁️', '✋', '👄'], '👁️', '', 'eye'),
-          q3('chicken', ['🐔', '🐢', '🐸'], '🐔', '', 'chicken'), q3('turtle', ['🦁', '🐢', '🐒'], '🐢', '', 'turtle'),
-          q3('lion', ['🐒', '🐸', '🦁'], '🦁', '', 'lion'), q3('monkey', ['🐒', '🐔', '🐢'], '🐒', '', 'monkey'),
-          q3('frog', ['🦁', '🐸', '🐔'], '🐸', '', 'frog'),
-          q3('scarf', ['🧣', '🧦', '🥾'], '🧣', '', 'scarf'), q3('hat', ['🧦', '🎩', '🧣'], '🎩', '', 'hat'),
-          q3('boot', ['🥾', '🎩', '🧦'], '🥾', '', 'boot'), q3('sock', ['🧣', '🥾', '🧦'], '🧦', '', 'sock')
-        ] },
-        { id: 'mean', type: 'quiz', title: 'คำศัพท์กับความหมาย', lang: 'en-US', items: [
-          q3('cop', ['ตำรวจ', 'ร้านค้า', 'บน'], 'ตำรวจ', '👮', 'cop'),
-          q3('top', ['ไม้ถูพื้น', 'บน', 'ตำรวจ'], 'บน', '⬆️', 'top'),
-          q3('mop', ['ไม้ถูพื้น', 'ร้านค้า', 'บน'], 'ไม้ถูพื้น', '🧹', 'mop'),
-          q3('shop', ['ตำรวจ', 'บน', 'ร้านค้า'], 'ร้านค้า', '🏪', 'shop'),
-          q3('fog', ['หมอก', 'สุนัข', 'ท่อนซุง'], 'หมอก', '🌫️', 'fog'),
-          q3('jog', ['ท่อนซุง', 'วิ่งเหยาะๆ', 'หมอก'], 'วิ่งเหยาะๆ', '🏃', 'jog'),
-          q3('log', ['สุนัข', 'หมอก', 'ท่อนซุง'], 'ท่อนซุง', '🪵', 'log'),
-          q3('dog', ['สุนัข', 'วิ่งเหยาะๆ', 'ท่อนซุง'], 'สุนัข', '🐶', 'dog'),
-          q3('blanket', ['ผ้าห่ม', 'หมวก', 'ถุงเท้า'], 'ผ้าห่ม', '🛌', 'blanket'),
-          q3('Hello', ['ขอบคุณ', 'สวัสดี', 'ลาก่อน'], 'สวัสดี', '👋', 'Hello')
-        ] },
-        { id: 'letter', type: 'quiz', title: 'เลือกอักษรเติม', lang: 'en-US', items: [
-          q3('_og = สุนัข', ['d', 'b'], 'd', '🐶', 'dog'),
-          q3('_og = หมอก', ['f', 't'], 'f', '🌫️', 'fog'),
-          q3('_og = วิ่งเหยาะๆ', ['j', 'g'], 'j', '🏃', 'jog'),
-          q3('_og = ท่อนซุง', ['l', 'f'], 'l', '🪵', 'log'),
-          q3('_op = ไม้ถูพื้น', ['m', 'n'], 'm', '🧹', 'mop'),
-          q3('_at = หมวก', ['h', 'n'], 'h', '🎩', 'hat')
-        ] },
-        { id: 'say', type: 'speak', title: 'Speak', lang: 'en-US', items: [
-          { w: 'Hello', th: 'สวัสดี', e: '👋' }, { w: 'I am a boy.', th: 'ฉันเป็นเด็กผู้ชาย', e: '👦' },
-          { w: 'I am a girl.', th: 'ฉันเป็นเด็กผู้หญิง', e: '👧' },
-          { w: 'one', th: 'หนึ่ง', e: '1️⃣' }, { w: 'two', th: 'สอง', e: '2️⃣' }, { w: 'three', th: 'สาม', e: '3️⃣' },
-          { w: 'four', th: 'สี่', e: '4️⃣' }, { w: 'five', th: 'ห้า', e: '5️⃣' },
-          { w: 'hand', th: 'มือ', e: '✋' }, { w: 'eye', th: 'ตา', e: '👁️' }, { w: 'dog', th: 'สุนัข', e: '🐶' },
-          { w: 'frog', th: 'กบ', e: '🐸' }, { w: 'hat', th: 'หมวก', e: '🎩' }, { w: 'sock', th: 'ถุงเท้า', e: '🧦' }
-        ] },
-        { id: 'write', type: 'trace', title: 'Read and Write', lang: 'en-US', items: [
-          ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(w => ({ w: w.toUpperCase() + w, say: `${w.toUpperCase()}. ${w}.` })),
-          { w: 'one', th: 'หนึ่ง', e: '1️⃣' }, { w: 'two', th: 'สอง', e: '2️⃣' }, { w: 'three', th: 'สาม', e: '3️⃣' },
-          { w: 'four', th: 'สี่', e: '4️⃣' }, { w: 'five', th: 'ห้า', e: '5️⃣' },
-          { w: 'Hello', th: 'สวัสดี', e: '👋' }, { w: 'dog', th: 'สุนัข', e: '🐶' }
-        ] }
-      ]
-    }
+    { id: 'math', name: 'คณิตศาสตร์ (แบบฝึก)', icon: '🔢', color: '#f4a261', desc: '', activities: MATH_GENS.map(a => ({ lang: 'th-TH', items: [], ...a })) },
+    { id: 'thai', name: 'ภาษาไทย (แบบฝึก)', icon: 'กขค', color: '#e76f51', desc: '', activities: THAI_GENS.map(a => ({ lang: 'th-TH', items: [], ...a })) },
+    { id: 'eng', name: 'English (แบบฝึก)', icon: '🔤', color: '#2a9d8f', desc: '', activities: ENG_GENS.map(a => ({ lang: 'en-US', items: [], ...a })) }
   ]
 }];
 
