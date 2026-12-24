@@ -583,20 +583,20 @@ input,textarea{-webkit-user-select:text; user-select:text;}
           <div class="card spell-work">
             <div class="equation">
               <div class="slot c-slot" id="slotC" data-type="c"><span class="slot-label">พยัญชนะ</span></div>
-              <div class="op">+</div>
+              <div class="op" id="opPlus">+</div>
               <div class="slot v-slot" id="slotV" data-type="v"><span class="slot-label">สระ</span></div>
-              <div class="op">=</div>
+              <div class="op" id="opEq">=</div>
               <div class="slot result" id="slotR">?</div>
             </div>
-            <div>
+            <div id="trayCBox">
               <div class="tray-title">พยัญชนะ</div>
               <div class="tray" id="trayC"></div>
             </div>
-            <div>
+            <div id="trayVBox">
               <div class="tray-title">สระ</div>
               <div class="tray" id="trayV"></div>
             </div>
-            <div class="row-btns">
+            <div class="row-btns spell-btns">
               <button class="pill-btn" id="spellHint">💡 ช่วยหน่อย</button>
               <button class="pill-btn primary" id="spellNext">คำต่อไป ➡️</button>
             </div>
@@ -1791,6 +1791,8 @@ const CONS_POOL = Object.keys(CONS_NAME);
 // A vowel may contain "◌" as the consonant placeholder (e.g. "เ◌า", "◌ัว") for lesson packs.
 const isPreVowel = v => v.length === 1 && PRE_VOWELS.includes(v);
 const compose = (c, v) => v.includes('◌') ? v.replace('◌', c) : isPreVowel(v) ? v + c : c + v;
+// True when the vowel is written before the consonant (เ◌, แ◌, เ◌ือ, เ◌ีย ...).
+const vowelFirst = v => v.includes('◌') ? v.indexOf('◌') > 0 : isPreVowel(v);
 const vowelDisplay = v => v.includes('◌') ? v : isPreVowel(v) ? v + '◌' : '◌' + v;
 const consName = (c, it) => (it && it.cname) || CONS_NAME[c] || (c + 'อ');
 const vowName = (v, it) => (it && it.vname) || VOW_NAME[v] || ('สระ ' + vowelDisplay(v).replace('◌', 'อ'));
@@ -1895,7 +1897,16 @@ const ThaiGame = {
     const vows = shuffle([it.v, ...shuffle(VOWEL_POOL.filter(v => v !== it.v)).slice(0, 3)]);
     this.buildTray($('#trayC'), cons, 'c');
     this.buildTray($('#trayV'), vows, 'v');
+    this.applyOrder(it.v);
     if (speak) setTimeout(() => this.sayTask(), 200);
+  },
+  /* Put the boxes in the order the word is written: a vowel written in front
+     of the consonant (เ แ โ ใ ไ, also เ◌ือ, เ◌ีย ...) comes first. */
+  applyOrder(v) {
+    const vFirst = vowelFirst(v);
+    const ord = (sel, n) => { $(sel).style.order = n; };
+    ord('#slotC', vFirst ? 2 : 0); ord('#opPlus', 1); ord('#slotV', vFirst ? 0 : 2); ord('#opEq', 3); ord('#slotR', 4);
+    ord('.equation', 0); ord('#trayCBox', vFirst ? 2 : 1); ord('#trayVBox', vFirst ? 1 : 2); ord('.spell-btns', 3);
   },
   sayTask() {
     if (!onMainGame('thai')) return;
@@ -3181,19 +3192,12 @@ const PackGame = {
     $$(P + ' [data-say]').forEach(b => b.addEventListener('click', () => this.say()));
     $$(P + ' [data-nav]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); this.go(this.idx + Number(b.dataset.nav)); }));
   },
-  /* Read the question, then every choice slowly while highlighting it. */
+  /* Read the question slowly (choices are read only when their 🔊 is tapped). */
   say() {
     const A = this.act, it = A.items[this.idx], P = '#' + this.panelId;
     if (A.type === 'quiz') {
       const qel = $(P + ' .quiz-q');
-      const parts = questionParts(it, A.lang).map(x => ({ ...x, el: qel }));
-      const btns = $$(P + ' .choice');
-      const cps = it.choices.map((c, k) => choiceParts(c, A.lang).map(x => ({ ...x, el: btns[k] })));
-      if (cps.some(x => x.length)) {
-        parts[parts.length - 1] = { ...parts[parts.length - 1], pause: 700 };
-        cps.forEach(x => { if (x.length) x[x.length - 1].pause = 600; parts.push(...x); });
-      }
-      TTS.seq(parts);
+      TTS.seq(questionParts(it, A.lang).map(x => ({ ...x, el: qel })));
     } else if (A.type === 'trace') {
       const th = A.lang.startsWith('th');
       if (Array.isArray(it.say)) TTS.seq(questionParts(it, A.lang));
@@ -3688,7 +3692,7 @@ function blankVowel(word, v) {
 const THAI_GENS = [
   { id: 'vowel', type: 'quiz', title: 'คำนี้ใช้สระอะไร', gen() {
     const it = pick(VOWEL_WORDS);
-    return mkq(it.w, it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `คำว่า ${it.w} ใช้สระอะไร ฟังตัวเลือกนะ` });
+    return mkq(it.w, it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `คำว่า ${it.w} ใช้สระอะไร` });
   } },
   { id: 'fill', type: 'quiz', title: 'เติมสระให้ถูก', gen() {
     const it = pick(VOWEL_WORDS);
