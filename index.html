@@ -852,6 +852,18 @@ const TTS = {
     };
     next();
   },
+  /* Speak parts, then call `then` once the speech has finished (plus a short
+     pause), so the next question never cuts off the answer. `min` is the
+     shortest wait; a long safety timeout covers browsers that never fire onend. */
+  seqThen(parts, then, min = 1500) {
+    const t0 = Date.now();
+    let called = false;
+    const go = () => { if (called) return; called = true; setTimeout(then, Math.max(700, min - (Date.now() - t0))); };
+    if (!this.supported) { setTimeout(go, 0); return; }
+    const chars = parts.reduce((n, x) => n + (x && x.t ? x.t.length : 0), 0);
+    setTimeout(go, 6000 + chars * 450); // safety net only
+    this.seq(parts, { onend: go });
+  },
   speak(text, lang = 'th-TH', opts = {}) {
     if (!this.supported || !text) return;
     if (!opts._seq) { this.token++; $$('.speaking').forEach(e => e.classList.remove('speaking')); }
@@ -1542,7 +1554,7 @@ const MathGame = {
     if (!onMainGame('math')) return; // a delayed call must not talk over another tab
     if (!this.q) return;
     const { a, b } = this.q;
-    TTS.speak(`${a} ${this.opWord()} ${b} เท่ากับเท่าไหร่`, 'th-TH');
+    TTS.seq([{ t: `${thNum(a)} ${this.opWord()} ${thNum(b)} เท่ากับเท่าไหร่`, l: 'th-TH' }]);
   },
   render() {
     const { a, b, op } = this.q;
@@ -1701,8 +1713,15 @@ const MathGame = {
       const qm = $('#qmark'); if (qm) { qm.textContent = ans; qm.classList.add('solved'); }
       awardStar('math', null, `${a} ${sign} ${b} = ${ans}`);
       showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
-      TTS.speak(`${readOut}${pick(PRAISE_TH)} ${a} ${this.opWord()} ${b} เท่ากับ ${ans}`, 'th-TH');
-      setTimeout(() => { this.next(); setTimeout(() => this.speakQuestion(), 300); }, 3200);
+      const q = this.q;
+      TTS.seqThen([
+        ...(readOut ? [{ t: readOut.trim(), l: 'th-TH', pause: 200 }] : []),
+        { t: pick(PRAISE_TH), l: 'th-TH', pause: 300 },
+        { t: `${thNum(a)} ${this.opWord()} ${thNum(b)} เท่ากับ ${thNum(ans)}`, l: 'th-TH' }
+      ], () => {
+        if (Screens.current !== 'math' || this.q !== q) return; // child already moved on
+        this.next(); setTimeout(() => this.speakQuestion(), 300);
+      }, 2500);
     } else {
       this.wrongs++;
       Sfx.wrong();
@@ -3103,8 +3122,7 @@ const PackGame = {
           Trace.lock();
           awardStar('pack:' + this.sid, this.key(idx), it.w);
           showBubble(it.e || pick(PRAISE_EMOJI), 'เขียนสวยมาก!');
-          TTS.speak('เขียนสวยมาก เก่งจังเลย', 'th-TH');
-          setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2600);
+          TTS.seqThen([{ t: 'เขียนสวยมาก เก่งจังเลย', l: 'th-TH' }], () => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2200);
         } else {
           Sfx.wrong();
           Store.logEvent('pack:' + this.sid, `คัด ${it.w} (ยังไม่ทับเส้น)`, false);
@@ -3172,9 +3190,9 @@ const PackGame = {
       awardStar('pack:' + this.sid, this.key(), it.q.slice(0, 40));
       const praise = pick(PRAISE_TH);
       showBubble(pick(PRAISE_EMOJI), praise);
-      TTS.seq([{ t: praise, l: 'th-TH', pause: 200 }, ...choiceParts(it.choices[k], this.act.lang)]);
       const idx = this.idx, ai = this.ai;
-      setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 3800);
+      TTS.seqThen([{ t: praise, l: 'th-TH', pause: 200 }, ...choiceParts(it.choices[k], this.act.lang)],
+        () => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2200);
     } else {
       btn.classList.add('wrong'); btn.disabled = true;
       Sfx.wrong();
