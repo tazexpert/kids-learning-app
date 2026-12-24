@@ -379,6 +379,34 @@ main{position:relative; flex:1 1 auto; min-height:0;}
   box-shadow:0 3px 0 rgba(58,46,92,.18); border:2px solid var(--accent);}
 .quiz-choices .choice.speaking, .quiz-q.speaking{outline:6px solid #ffd166; outline-offset:3px;}
 .quiz-emoji{font-size:clamp(80px,10.5vw,124px);}
+.quiz-mode{flex:0 0 auto;}
+.ref-choices{display:flex; justify-content:center; gap:14px; flex-wrap:wrap; flex:0 0 auto;}
+.ref-choice{min-width:96px; padding:6px 18px; border-radius:20px; background:#fff; border:4px solid var(--accent); box-shadow:0 5px 0 rgba(0,0,0,.12);
+  font-size:clamp(34px,4.6vw,52px); font-weight:800; color:var(--ink); line-height:1.25;}
+.ref-choice.correct{background:#e7fbef; border-color:var(--ok);}
+.ref-choice.wrong{background:#ffecec; border-color:var(--bad); animation:shake .45s;}
+.quiz-write .quiz-pad, .quiz-write .trace-wrap{width:100%; max-width:900px; flex:1; min-height:170px;}
+.spell-mode, .read-mode{align-self:center; flex:0 0 auto; order:-1;}
+.spell-pad-box, .read-pad-box{display:none; flex-direction:column; gap:8px; flex:1; min-height:0;}
+.spell-pad-box .trace-wrap, .read-pad-box .trace-wrap{flex:1; min-height:150px; --accent:var(--thai);}
+.pad-btns{gap:12px;}
+.pad-btns .round-btn{width:58px; height:58px; font-size:26px;}
+.spell-work.write .spell-pad-box{display:flex;}
+.spell-work.write .equation{display:none;}
+.spell-work.write .tile{width:clamp(60px,7vw,78px); height:clamp(60px,7vw,78px); font-size:clamp(38px,4.6vw,50px); border-radius:18px;}
+.spell-work.write .tray-title{font-size:16px;}
+.read-top{display:flex; align-items:center; justify-content:center; gap:20px;}
+.read-card.write{justify-content:flex-start;}
+.read-card.write .read-pad-box{display:flex; width:100%;}
+.read-card.write .read-speak-btns, .read-card.write #readMic, .read-card.write #readStatus, .read-card.write #readSelf{display:none;}
+.read-card.write .big-emoji{font-size:clamp(60px,8vw,90px);}
+.read-card.write .read-word{font-size:clamp(60px,8vw,96px);}
+.quiz-write{justify-content:flex-start;}
+.quiz-write .quiz-emoji{font-size:clamp(44px,6vw,72px);}
+.quiz-write .quiz-q.short{font-size:clamp(48px,7vw,84px);}
+.quiz-q.solved{color:#2a9d8f;}
+.quiz-pad{width:100%; max-width:900px; min-height:180px;}
+.pad-tip{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:#c9bde6; font-size:24px; font-weight:800; pointer-events:none;}
 .quiz-choices{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; width:100%; max-width:900px;}
 .quiz-choices .choice{min-height:110px; background:#fff; color:var(--ink); border:5px solid var(--accent); box-shadow:0 8px 0 rgba(58,46,92,.15);}
 .quiz-choices .text-choice{font-size:clamp(26px,3.6vw,42px); padding:10px;}
@@ -579,10 +607,15 @@ input,textarea{-webkit-user-select:text; user-select:text;}
             <div class="big-emoji" id="spellPic">🦀</div>
             <div class="row-btns" style="flex-direction:column; align-items:center;">
               <button class="pill-btn primary" id="spellHear">🔊 ฟังคำ</button>
-              <div class="small-hint">แตะหรือลากตัวอักษร<br>มาใส่ในช่องนะ</div>
+              <div class="small-hint" id="spellHintText">แตะหรือลากตัวอักษร<br>มาใส่ในช่องนะ</div>
             </div>
           </div>
           <div class="card spell-work">
+            <div class="chip-group spell-mode" id="spellMode"><button class="chip" data-v="write">✏️ เขียนตอบ</button><button class="chip" data-v="drag">🧩 ลากตัวอักษร</button></div>
+            <div class="spell-pad-box" id="spellPadBox">
+              <div class="trace-wrap" id="spellWrap"><canvas id="spellGuide"></canvas><canvas id="spellInk"></canvas><div class="pad-tip">✏️ เขียนคำตอบตรงนี้</div></div>
+              <div class="row-btns pad-btns"><button class="round-btn" id="spellUndo" aria-label="ย้อนกลับ">↩️</button><button class="round-btn" id="spellClear" aria-label="ลบทั้งหมด">🧽</button><button class="big-action trace-done" id="spellSubmit">✅ ส่งคำตอบ</button></div>
+            </div>
             <div class="equation">
               <div class="slot c-slot" id="slotC" data-type="c"><span class="slot-label">พยัญชนะ</span></div>
               <div class="op" id="opPlus">+</div>
@@ -607,9 +640,14 @@ input,textarea{-webkit-user-select:text; user-select:text;}
       </div>
       <div class="tab-panel hidden" id="thaiRead">
         <div class="card read-card">
-          <div class="big-emoji" id="readPic">🐱</div>
-          <div class="read-word" id="readWord">แมว</div>
-          <div class="row-btns">
+          <div class="chip-group read-mode" id="readMode"><button class="chip" data-v="write">✏️ อ่านแล้วเขียน</button><button class="chip" data-v="speak">🎤 อ่านออกเสียง</button></div>
+          <div class="read-top"><div class="big-emoji" id="readPic">🐱</div>
+          <div class="read-word" id="readWord">แมว</div></div>
+          <div class="read-pad-box" id="readPadBox">
+            <div class="trace-wrap" id="readWrap"><canvas id="readGuide"></canvas><canvas id="readInk"></canvas><div class="pad-tip">✏️ เขียนคำนี้ตรงนี้</div></div>
+            <div class="row-btns pad-btns"><button class="round-btn" id="readUndo" aria-label="ย้อนกลับ">↩️</button><button class="round-btn" id="readClear" aria-label="ลบทั้งหมด">🧽</button><button class="big-action trace-done" id="readSubmit">✅ เขียนแล้ว</button></div>
+          </div>
+          <div class="row-btns read-speak-btns">
             <button class="big-action hear" id="readHear">🔊 ฟัง</button>
             <button class="big-action mic" id="readMic">🎤 พูดตาม</button>
           </div>
@@ -1844,6 +1882,13 @@ const ThaiGame = {
     $('#spellHear').addEventListener('click', () => this.sayTask());
     $('#spellPic').addEventListener('click', () => this.sayTask());
     $('#spellHint').addEventListener('click', () => this.hint());
+    // Answer by writing (default) or by dragging tiles
+    $$('#spellMode .chip').forEach(c => c.addEventListener('click', () => {
+      Sfx.pop(); Store.data.settings.spellWrite = c.dataset.v === 'write'; Store.save(); this.applySpellMode();
+    }));
+    $('#spellUndo').addEventListener('click', () => { Sfx.pop(); Trace.undo(); });
+    $('#spellClear').addEventListener('click', () => { Sfx.pop(); Trace.clear(); });
+    $('#spellSubmit').addEventListener('click', () => this.checkSpellWritten());
     $('#spellNext').addEventListener('click', () => { Sfx.pop(); this.nextSpell(true); });
     $('#slotC').addEventListener('click', () => this.clearSlot('c'));
     $('#slotV').addEventListener('click', () => this.clearSlot('v'));
@@ -1854,6 +1899,12 @@ const ThaiGame = {
     $('#readWord').addEventListener('click', () => this.sayRead());
     $('#readPic').addEventListener('click', () => this.sayRead());
     $('#readPrev').addEventListener('click', () => { Sfx.pop(); this.gotoRead(this.readIdx - 1); });
+    $$('#readMode .chip').forEach(c => c.addEventListener('click', () => {
+      Sfx.pop(); Store.data.settings.readWrite = c.dataset.v === 'write'; Store.save(); Listener.stop(); this.applyReadMode();
+    }));
+    $('#readUndo').addEventListener('click', () => { Sfx.pop(); Trace.undo(); });
+    $('#readClear').addEventListener('click', () => { Sfx.pop(); Trace.clear(); });
+    $('#readSubmit').addEventListener('click', () => this.checkReadWritten());
     $('#readNext').addEventListener('click', () => { Sfx.pop(); this.gotoRead(this.readIdx + 1); });
     this.practice = makeSpeakPractice({
       micBtn: $('#readMic'), statusEl: $('#readStatus'), selfBtn: $('#readSelf'), lang: 'th-TH',
@@ -1883,6 +1934,7 @@ const ThaiGame = {
     if (!silent) Sfx.pop();
     if (tab === 'spell') {
       if (!this.item) this.nextSpell(false);
+      else this.applySpellMode();
       setTimeout(() => this.sayTask(), 350);
     } else {
       this.gotoRead(this.readIdx);
@@ -1905,6 +1957,7 @@ const ThaiGame = {
     this.buildTray($('#trayC'), cons, 'c');
     this.buildTray($('#trayV'), vows, 'v');
     this.applyOrder(it.v);
+    this.applySpellMode();
     if (speak) setTimeout(() => this.sayTask(), 200);
   },
   /* Put the boxes in the order the word is written: a vowel written in front
@@ -1913,12 +1966,55 @@ const ThaiGame = {
     const vFirst = vowelFirst(v);
     const ord = (sel, n) => { $(sel).style.order = n; };
     ord('#slotC', vFirst ? 2 : 0); ord('#opPlus', 1); ord('#slotV', vFirst ? 0 : 2); ord('#opEq', 3); ord('#slotR', 4);
-    ord('.equation', 0); ord('#trayCBox', vFirst ? 2 : 1); ord('#trayVBox', vFirst ? 1 : 2); ord('.spell-btns', 3);
+    ord('.equation', 0); ord('#trayCBox', vFirst ? 2 : 1); ord('#trayVBox', vFirst ? 1 : 2); ord('#spellPadBox', 3); ord('.spell-btns', 4);
+  },
+  get spellWrite() { return Store.data.settings.spellWrite !== false; },
+  // Write mode: tiles are only a reference (tap = hear), the word is written on the pad.
+  applySpellMode() {
+    const w = this.spellWrite, work = $('.spell-work');
+    work.classList.toggle('write', w);
+    $('#spellHintText').innerHTML = w ? 'ดูตัวอักษร แล้วผสมเป็นคำ<br>เขียนคำตอบลงในช่องนะ' : 'แตะหรือลากตัวอักษร<br>มาใส่ในช่องนะ';
+    $$('#spellMode .chip').forEach(c => c.classList.toggle('active', (c.dataset.v === 'write') === w));
+    if (w && this.item && this.tab === 'spell') {
+      this.spellWrongs = 0;
+      const tip = $('#spellWrap .pad-tip');
+      if (!tip) $('#spellWrap').insertAdjacentHTML('beforeend', '<div class="pad-tip">✏️ เขียนคำตอบตรงนี้</div>');
+      Trace.start(this.item.word, 'th-TH', true, { guide: $('#spellGuide'), ink: $('#spellInk') });
+      Trace.onFirstInk = () => { const t = $('#spellWrap .pad-tip'); if (t) t.remove(); };
+    }
+  },
+  checkSpellWritten() {
+    if (this.locked || !this.item) return;
+    const it = this.item;
+    const tip = $('#spellWrap .pad-tip'); if (tip) tip.remove();
+    // Candidates: the word and the words the other tiles would make.
+    const cons = $$('#trayC .tile').map(t => t.dataset.ch), vows = $$('#trayV .tile').map(t => t.dataset.ch);
+    const cands = [it.word, ...cons.filter(c => c !== it.c).map(c => compose(c, it.v)), ...vows.filter(v => v !== it.v).map(v => compose(it.c, v))];
+    const r = Trace.readAs(cands);
+    if (r.best < 0) { Sfx.wrong(); TTS.speak('เขียนคำตอบก่อนนะ', 'th-TH'); return; }
+    const clear = r.score.cover >= 0.35 && r.score.out <= 0.25;
+    if (r.best === 0 && clear) {
+      this.locked = true; Trace.lock(); Trace.reveal();
+      awardStar('thaiSpell', 'spell:' + it.word, it.word + ' (เขียน)');
+      showBubble(it.e, `${it.word} ถูกต้อง!`);
+      TTS.seqThen([{ t: `${consName(it.c, it)} ${vowName(it.v, it)} ${it.word}`, l: 'th-TH', pause: 300 }, { t: pick(PRAISE_TH), l: 'th-TH' }],
+        () => { if (Screens.current === 'thai' && this.item === it) this.nextSpell(true); }, 2500);
+      return;
+    }
+    Sfx.wrong();
+    this.spellWrongs = (this.spellWrongs || 0) + 1;
+    Store.logEvent('thaiSpell', `${it.word} (เขียน ${r.best > 0 && clear ? cands[r.best] : '?'})`, false);
+    const parts = r.best > 0 && clear
+      ? [{ t: `หนูเขียนว่า ${cands[r.best]}`, l: 'th-TH', pause: 300 }, { t: `ยังไม่ใช่ ${it.word} นะ ลองใหม่อีกครั้ง`, l: 'th-TH' }]
+      : [{ t: 'ครูอ่านไม่ออก ลองเขียนใหม่ให้ตัวใหญ่ๆ ชัดๆ นะ', l: 'th-TH' }];
+    if (this.spellWrongs >= 2) { Trace.reveal(); parts.push({ t: 'ดูตัวอย่าง แล้วเขียนตามนะ', l: 'th-TH' }); }
+    TTS.seq(parts);
+    setTimeout(() => { if (this.item === it && !this.locked) Trace.clear(); }, 1400);
   },
   sayTask() {
     if (!onMainGame('thai')) return;
     if (!this.item) return;
-    TTS.speak(`หาตัวอักษร มาผสมเป็นคำว่า ${this.item.word}`, 'th-TH');
+    TTS.speak(this.spellWrite ? `ผสมตัวอักษร แล้วเขียนคำว่า ${this.item.word}` : `หาตัวอักษร มาผสมเป็นคำว่า ${this.item.word}`, 'th-TH');
   },
   buildTray(tray, chars, type) {
     tray.innerHTML = '';
@@ -1936,6 +2032,12 @@ const ThaiGame = {
   makeDraggable(tile) {
     tile.addEventListener('pointerdown', e => {
       if (this.locked) return;
+      if (this.spellWrite) {
+        e.preventDefault(); Sfx.pop();
+        const ch = tile.dataset.ch, it = this.item;
+        TTS.speak(tile.dataset.type === 'v' ? vowName(ch, it) : consName(ch, it), 'th-TH');
+        return;
+      }
       e.preventDefault();
       const sx = e.clientX, sy = e.clientY;
       let ghost = null, dragging = false, hoverSlot = null;
@@ -2065,7 +2167,42 @@ const ThaiGame = {
     $('#readWord').textContent = it.w;
     this.renderReadCount();
     this.practice.reset();
+    this.applyReadMode();
     setTimeout(() => this.sayRead(), 250);
+  },
+  get readWrite() { return Store.data.settings.readWrite !== false; },
+  // Write mode: read the word (it stays visible), then write it on the pad.
+  applyReadMode() {
+    const w = this.readWrite;
+    $('#thaiRead .read-card').classList.toggle('write', w);
+    $$('#readMode .chip').forEach(c => c.classList.toggle('active', (c.dataset.v === 'write') === w));
+    if (w && this.tab === 'read') {
+      this.readLocked = false;
+      if (!$('#readWrap .pad-tip')) $('#readWrap').insertAdjacentHTML('beforeend', '<div class="pad-tip">✏️ เขียนคำนี้ตรงนี้</div>');
+      Trace.start(READ_WORDS[this.readIdx].w, 'th-TH', true, { guide: $('#readGuide'), ink: $('#readInk') });
+      Trace.onFirstInk = () => { const t = $('#readWrap .pad-tip'); if (t) t.remove(); };
+    }
+  },
+  checkReadWritten() {
+    if (this.readLocked) return;
+    const it = READ_WORDS[this.readIdx], idx = this.readIdx;
+    const tip = $('#readWrap .pad-tip'); if (tip) tip.remove();
+    const r = Trace.checkFree();
+    if (r === 'empty') { Sfx.wrong(); TTS.speak('ลองเขียนคำนี้ก่อนนะ', 'th-TH'); return; }
+    if (r === 'ok') {
+      this.readLocked = true; Trace.lock(); Trace.reveal();
+      awardStar('thaiRead', 'readw:' + it.w, it.w + ' (เขียน)');
+      showBubble(it.e || pick(PRAISE_EMOJI), 'เขียนสวยมาก!');
+      this.renderReadCount();
+      TTS.seqThen([{ t: it.w, l: 'th-TH', pause: 300 }, { t: 'เขียนได้สวยมาก เก่งจังเลย', l: 'th-TH' }],
+        () => { if (Screens.current === 'thai' && this.tab === 'read' && this.readIdx === idx) this.gotoRead(idx + 1); }, 2200);
+    } else {
+      Sfx.wrong();
+      Store.logEvent('thaiRead', `เขียน ${it.w} (ยังไม่ถูก)`, false);
+      Trace.reveal();
+      TTS.speak('เกือบแล้ว ลองดูตัวอย่าง แล้วเขียนให้เหมือนอีกนิดนะ', 'th-TH');
+      setTimeout(() => { if (this.readIdx === idx && !this.readLocked) Trace.clear(); }, 1400);
+    }
   },
   renderReadCount() {
     const it = READ_WORDS[this.readIdx];
@@ -2891,18 +3028,27 @@ const Home = {
  * Handwriting practice (คัดลายมือ): trace a dotted word, then check that
  * the ink covers the letters without wandering too far away.
  * ===================================================================== */
+// What the child actually writes for an answer: no ◌ placeholder, no spaces.
+const writeText = t => String(t).replace(/◌/g, '').replace(/\s+/g, '');
+// Answers that can be written (text, not pictures; short).
+const canWrite = it => it.choices.every(c => !isEmojiOnly(c) && writeText(c).length >= 1 && Array.from(writeText(c)).length <= 8);
+// Shared writing pad markup: canvases + undo / clear / submit.
+const padHTML = (prefix, label) => `<div class="trace-wrap" id="${prefix}Wrap"><canvas id="${prefix}Guide"></canvas><canvas id="${prefix}Ink"></canvas><div class="pad-tip">✏️ ${label}</div></div>`;
 const Trace = {
   guide: null, ink: null, gx: null, ix: null, word: '', lang: 'th-TH',
   strokes: [], cur: null, locked: false, cssW: 0, cssH: 0, dpr: 1, font: 100, ro: null,
   hidden: false, // free writing: the word is not drawn until revealed
-  start(word, lang, free) {
+  // els: {guide, ink} canvases (default: #traceGuide / #traceInk of the current panel)
+  start(word, lang, free, els) {
     this.word = word; this.lang = lang; this.strokes = []; this.cur = null; this.locked = false; this.cssW = 0;
     this.hidden = !!free;
-    this.guide = $('#traceGuide'); this.ink = $('#traceInk');
+    this.guide = (els && els.guide) || $('#traceGuide'); this.ink = (els && els.ink) || $('#traceInk');
     this.gx = this.guide.getContext('2d'); this.ix = this.ink.getContext('2d');
+    if (this.ink._traceBound) { requestAnimationFrame(() => this.resize()); if (this.ro) this.ro.disconnect(); if ('ResizeObserver' in window) { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.ink); } return; }
+    this.ink._traceBound = true; // persistent canvases are reused: bind the pen only once
     bindPointerDraw(this.ink, {
       toLocal: (e, r) => ({ x: e.clientX - r.left, y: e.clientY - r.top }),
-      down: p => { if (this.locked) return; this.cur = [p]; this.strokes.push(this.cur); this.redraw(); },
+      down: p => { if (this.locked) return; this.cur = [p]; this.strokes.push(this.cur); this.redraw(); if (this.onFirstInk) { this.onFirstInk(); this.onFirstInk = null; } },
       move: p => {
         if (!this.cur) return;
         const last = this.cur[this.cur.length - 1];
@@ -2926,7 +3072,7 @@ const Trace = {
     const r = this.ink.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (this.cssW === r.width && this.cssH === r.height) return;
+    if (this.cssW === r.width && this.cssH === r.height && this.ink.width === Math.round(r.width * dpr)) return;
     if (this.cssW > 0) {
       const sx = r.width / this.cssW, sy = r.height / this.cssH;
       this.strokes.forEach(st => st.forEach(p => { p.x *= sx; p.y *= sy; }));
@@ -2999,6 +3145,22 @@ const Trace = {
     if (!G || I < 6) return 'empty';
     return (C / G >= 0.42 && O / I <= 0.38) ? 'ok' : 'more';
   },
+  /* Read handwriting as one of several possible answers: score the ink
+     against each text and return the best index and its score. */
+  readAs(texts) {
+    const keep = [this.word, this.font];
+    const scores = texts.map(t => {
+      this.word = writeText(t); this.font = this.fontFor(this.gx, this.cssW, this.cssH);
+      const r = this.checkFree(), sc = this.lastScore || { cover: 0, out: 1 };
+      // Also prefer the answer whose overall shape (width:height) matches, e.g. "=" vs the taller "≠".
+      return r === 'empty' ? null : { ...sc, v: sc.cover - 2 * sc.out - 0.5 * Math.abs(Math.log(sc.ar || 1)) };
+    });
+    [this.word, this.font] = keep;
+    if (scores.every(x => !x)) return { best: -1 };
+    let best = 0;
+    scores.forEach((x, i) => { if (x && (!scores[best] || x.v > scores[best].v)) best = i; });
+    return { best, score: scores[best], scores };
+  },
   /* Free writing: the child may write anywhere and at any size, so first
      scale the ink's bounding box onto the word's bounding box, then compare
      the shapes the same way as check(). */
@@ -3049,7 +3211,7 @@ const Trace = {
       if (inI) { I++; if (nd[k] < 60) O++; }
     }
     if (!G || I < 6) return 'empty';
-    this.lastScore = { cover: C / G, out: O / I };
+    this.lastScore = { cover: C / G, out: O / I, ar };
     // Tuned on simulated writing: ~92% of correct words pass, ~10% of wrong words.
     return (C / G >= 0.45 && O / I <= 0.15) ? 'ok' : 'more';
   }
@@ -3195,13 +3357,44 @@ const PackGame = {
     const nav = `<div class="nav-row"><button class="round-btn" data-nav="-1" aria-label="ก่อนหน้า">◀️</button>
       <div class="read-count">${this.idx + 1} / ${A.items.length}${done}</div>
       <button class="round-btn" data-nav="1" aria-label="ถัดไป">▶️</button></div>`;
-    if (A.type === 'quiz') {
-      panel.innerHTML = `<div class="card quiz-card">
+    const writable = A.type === 'quiz' && canWrite(it);
+    const writeMode = writable && Store.data.settings.quizWrite !== false;
+    if (writeMode) {
+      // Answer by writing; the choices stay visible as a reference (tap = listen).
+      panel.innerHTML = `<div class="card quiz-card quiz-write">
+        <div class="chip-group quiz-mode"><button class="chip active" data-qm="write">✏️ เขียนตอบ</button><button class="chip" data-qm="choice">👆 กดเลือกตอบ</button></div>
+        ${it.e ? `<div class="big-emoji quiz-emoji${Array.from(it.e.replace(/\ufe0f/g, '')).length > 3 ? ' many' : ''}" data-say>${esc(it.e)}</div>` : ''}
+        <div class="quiz-top"><div class="quiz-q${Array.from(it.q).length <= 12 ? ' short' : ''}" data-say>${esc(it.q)}</div><button class="round-btn" data-say aria-label="ฟังคำถาม">🔊</button></div>
+        <div class="ref-choices">${it.choices.map((c, k) => `<button class="ref-choice" data-k="${k}">${esc(c)}</button>`).join('')}</div>
+        ${padHTML('trace', 'เลือกคำตอบ แล้วเขียนตรงนี้')}
+        <div class="trace-bottom"><button class="round-btn" data-nav="-1" aria-label="ก่อนหน้า">◀️</button>
+          <button class="round-btn" id="traceUndo" aria-label="ย้อนกลับ">↩️</button>
+          <button class="round-btn" id="traceClear" aria-label="ลบทั้งหมด">🧽</button>
+          <button class="big-action trace-done" id="traceDone">✅ ส่งคำตอบ</button>
+          <div class="read-count">${this.idx + 1} / ${A.items.length}${done}</div>
+          <button class="round-btn" data-nav="1" aria-label="ถัดไป">▶️</button></div></div>`;
+      Trace.start(writeText(it.choices[it.answer]), A.lang, true);
+      Trace.onFirstInk = () => { const t = $(P + ' .pad-tip'); if (t) t.remove(); };
+      this.wrongWrites = 0;
+      $(P + ' [data-qm="choice"]').addEventListener('click', () => { Sfx.pop(); Store.data.settings.quizWrite = false; Store.save(); this.render(); });
+      $$(P + ' .ref-choice').forEach(b => b.addEventListener('click', () => {
+        const k = Number(b.dataset.k), parts = choiceParts(it.choices[k], A.lang);
+        Sfx.pop(); if (parts.length) TTS.seq(parts.map(x => ({ ...x, el: b })));
+      }));
+      $('#traceDone').addEventListener('click', () => this.answerWritten());
+      $('#traceUndo').addEventListener('click', () => { Sfx.pop(); Trace.undo(); });
+      $('#traceClear').addEventListener('click', () => { Sfx.pop(); Trace.clear(); });
+      setTimeout(() => this.say(), 250);
+    } else if (A.type === 'quiz') {
+      panel.innerHTML = `<div class="card quiz-card">${writable ? `
+        <div class="chip-group quiz-mode"><button class="chip" data-qm="write">✏️ เขียนตอบ</button><button class="chip active" data-qm="choice">👆 กดเลือกตอบ</button></div>` : ''}
         ${it.e ? `<div class="big-emoji quiz-emoji${Array.from(it.e.replace(/\ufe0f/g, '')).length > 3 ? ' many' : ''}" data-say>${esc(it.e)}</div>` : ''}
         <div class="quiz-top"><div class="quiz-q${Array.from(it.q).length <= 12 ? ' short' : ''}" data-say>${esc(it.q)}</div><button class="round-btn" data-say aria-label="ฟังคำถาม">🔊</button></div>
         <div class="quiz-choices">${it.choices.map((c, k) => `<div class="choice-wrap"><button class="choice ${isEmojiOnly(c) && Array.from(c.replace(/\ufe0f/g, '')).length <= 2 ? 'emoji-choice' : it.choices.every(x => Array.from(x).length <= 4) ? 'text-choice short-choice' : 'text-choice'}" data-k="${k}">${esc(c)}</button>${choiceParts(c, A.lang).length ? `<button class="choice-say" data-ck="${k}" aria-label="ฟังคำตอบนี้">🔊</button>` : ''}</div>`).join('')}</div>
         ${nav}</div>`;
       $$(P + ' .choice').forEach(b => b.addEventListener('click', () => this.answer(Number(b.dataset.k), b)));
+      const wq = $(P + ' [data-qm="write"]');
+      if (wq) wq.addEventListener('click', () => { Sfx.pop(); Store.data.settings.quizWrite = true; Store.save(); this.render(); });
       $$(P + ' .choice-say').forEach(b => b.addEventListener('click', ev => {
         ev.stopPropagation();
         const k = Number(b.dataset.ck);
@@ -3287,6 +3480,48 @@ const PackGame = {
       if (!A.lang.startsWith('th') && it.th) parts.push({ t: 'แปลว่า ' + it.th, l: 'th-TH', pause: 500 }, { t: it.w, l: A.lang });
       TTS.seq(parts);
     }
+  },
+  // Put the answer into the question: "5 ☐ 3" -> "5 > 3", "4 , ? , 6" -> "4 , 5 , 6".
+  fillQuestion(it) {
+    const q = $('#' + this.panelId + ' .quiz-q'), a = it.choices[it.answer];
+    if (!q) return;
+    if (it.q.includes('☐')) q.textContent = it.q.replace('☐', a);
+    else if (it.q.includes('_')) q.textContent = it.q.replace(/_+/, writeText(a));
+    else if (/(^|\s)\?(\s|$)/.test(it.q)) q.textContent = it.q.replace(/(^|\s)\?(\s|$)/, `$1${a}$2`);
+    q.classList.add('solved');
+  },
+  answerWritten() {
+    if (this.locked) return;
+    const A = this.act, it = A.items[this.idx];
+    const tip = $('#' + this.panelId + ' .pad-tip'); if (tip) tip.remove();
+    const r = Trace.readAs(it.choices);
+    if (r.best < 0) { Sfx.wrong(); TTS.speak('เขียนคำตอบก่อนนะ', 'th-TH'); return; }
+    const sc = r.score, clear = sc.cover >= 0.35 && sc.out <= 0.25;
+    const refs = $$('#' + this.panelId + ' .ref-choice');
+    if (r.best === it.answer && clear) {
+      this.locked = true; Trace.lock(); Trace.reveal();
+      this.fillQuestion(it);
+      if (refs[it.answer]) refs[it.answer].classList.add('correct');
+      awardStar('pack:' + this.sid, this.key(), it.q.slice(0, 40));
+      const praise = pick(PRAISE_TH);
+      showBubble(pick(PRAISE_EMOJI), praise);
+      const idx = this.idx, ai = this.ai;
+      TTS.seqThen([{ t: 'หนูเขียนว่า', l: 'th-TH', pause: 150 }, ...choiceParts(it.choices[it.answer], A.lang).map(x => ({ ...x, pause: 300 })), { t: praise, l: 'th-TH' }],
+        () => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2200);
+      return;
+    }
+    Sfx.wrong();
+    this.wrongWrites++;
+    const readOther = r.best !== it.answer && clear;
+    if (readOther && refs[r.best]) { const b = refs[r.best]; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 1600); }
+    Store.logEvent('pack:' + this.sid, `${it.q.slice(0, 28)} (เขียน ${readOther ? it.choices[r.best] : '?'})`, false);
+    const parts = readOther
+      ? [{ t: 'หนูเขียนว่า', l: 'th-TH', pause: 150 }, ...choiceParts(it.choices[r.best], A.lang).map(x => ({ ...x, pause: 300 })), { t: 'ยังไม่ถูกนะ ลองคิดใหม่อีกครั้ง', l: 'th-TH' }]
+      : [{ t: 'ครูอ่านไม่ออก ลองเขียนใหม่ให้ตัวใหญ่ๆ ชัดๆ นะ', l: 'th-TH' }];
+    if (this.wrongWrites >= 2) { Trace.reveal(); parts.push({ t: 'ดูตัวอย่างคำตอบ แล้วเขียนตามนะ', l: 'th-TH' }); }
+    TTS.seq(parts);
+    const idx = this.idx;
+    setTimeout(() => { if (this.idx === idx && !this.locked) Trace.clear(); }, 1400);
   },
   answer(k, btn) {
     if (this.locked) return;
@@ -3645,11 +3880,11 @@ const SHAPES = [['วงกลม', '🔴'], ['สามเหลี่ยม', 
 const PATTERN_SETS = [['🍎', '🍌'], ['🔴', '🔵'], ['⭐', '🌙'], ['🐶', '🐱'], ['🔺', '🟦'], ['🌸', '🍃'], ['🚗', '🚌'], ['🍓', '🍇', '🍊']];
 
 const MATH_GENS = [
-  { id: 'count', type: 'quiz', title: 'นับภาพ', gen() {
+  { id: 'count', type: 'quiz', write: true, title: 'นับภาพ', gen() {
     const n = rand(1, 10), e = pick(COUNT_EMOJI);
     return mkq('มีกี่อัน?', n, near(n, 1, 10), { e: e.repeat(n), say: 'นับดูนะ มีกี่อัน', mk: `${e} × ${n}` });
   } },
-  { id: 'seq', type: 'quiz', title: 'เติมเลขที่หายไป', gen() {
+  { id: 'seq', type: 'quiz', write: true, title: 'เติมเลขที่หายไป', gen() {
     const step = Math.random() < 0.2 ? 2 : 1, len = pick([3, 4]), start = rand(step === 2 ? 0 : 1, 20 - step * (len - 1));
     const back = Math.random() < 0.2;
     let seq = Array.from({ length: len }, (_, i) => start + i * step);
@@ -3658,16 +3893,16 @@ const MATH_GENS = [
     const shown = seq.map((v, i) => i === hole ? '?' : v).join(' , ');
     return mkq(shown, ans, near(ans, 0, 20), { say: numSay('เติมเลขที่หายไป', seq.map((v, i) => i === hole ? 'อะไร' : thNum(v))) });
   } },
-  { id: 'eq', type: 'quiz', title: '= หรือ ≠', gen() {
+  { id: 'eq', type: 'quiz', write: true, title: '= หรือ ≠', gen() {
     const a = rand(0, 20), b = Math.random() < 0.5 ? a : rand(0, 20);
     return mkq(`${a} ☐ ${b}`, a === b ? '=' : '≠', [a === b ? '≠' : '='], { fixed: true, say: `${thNum(a)} กับ ${thNum(b)} เท่ากันไหม` });
   } },
-  { id: 'cmp', type: 'quiz', title: 'มากกว่า น้อยกว่า', gen() {
+  { id: 'cmp', type: 'quiz', write: true, title: 'มากกว่า น้อยกว่า', gen() {
     const a = rand(0, 20), b = Math.random() < 0.2 ? a : rand(0, 20);
     const c = a > b ? '>' : a < b ? '<' : '=';
     return mkq(`${a} ☐ ${b}`, c, ['>', '<', '='].filter(x => x !== c), { fixed: true, say: `${thNum(a)} มากกว่า น้อยกว่า หรือเท่ากับ ${thNum(b)}` });
   } },
-  { id: 'sign', type: 'quiz', title: '+ หรือ −', gen() {
+  { id: 'sign', type: 'quiz', write: true, title: '+ หรือ −', gen() {
     const add = Math.random() < 0.5;
     let a, b;
     if (add) { a = rand(1, 10); b = rand(1, 10); } else { a = rand(3, 15); b = rand(1, a - 1); }
@@ -3807,12 +4042,6 @@ const THAI_GENS = [
   { id: 'write', type: 'trace', title: 'คัดลายมือ', gen() {
     if (Math.random() < 0.3) { const c = pick(CONS44); return { w: c[0], th: c, say: `คัด ${c}` }; }
     const it = pick(THAI_BANK); return { w: it.w, e: it.e };
-  } },
-  // Free writing: hear the word / see the picture and write it without a guide.
-  { id: 'free', type: 'trace', free: true, title: 'เขียนเอง', gen() {
-    if (Math.random() < 0.3) { const c = pick(CONS44); return { w: c[0], say: [['เขียนตัว', 'th-TH', 400], [c.replace(/^(.) /, '$1อ '), 'th-TH']], spoken: c.replace(/^(.) /, '$1อ '), spokenLang: 'th-TH' }; }
-    const it = pick(THAI_BANK.filter(x => Array.from(x.w).length <= 4));
-    return { w: it.w, e: it.e, say: [['ดูภาพ แล้วเขียนคำว่า', 'th-TH', 400], [it.w, 'th-TH']] };
   } }
 ];
 
@@ -3896,16 +4125,6 @@ const ENG_GENS = [
   { id: 'write', type: 'trace', title: 'Read and Write', gen() {
     if (Math.random() < 0.4) { const ch = pick(ALPHA); return { w: ch.toUpperCase() + ch, say: [['เขียนตัว', 'th-TH'], [`capital ${ch}, and small ${ch}`, 'en-US']] }; }
     const it = pick(ENG_BANK.filter(x => x.w.length <= 6)); return { w: it.w, th: it.th, e: it.e };
-  } },
-  // Free writing: hear a letter or a short word and write it without a guide.
-  { id: 'free', type: 'trace', free: true, title: 'Listen and Write', gen() {
-    if (Math.random() < 0.4) {
-      const ch = pick(ALPHA), up = Math.random() < 0.5, w = up ? ch.toUpperCase() : ch;
-      const name = `${up ? 'capital' : 'small'} ${ch}`;
-      return { w, th: up ? 'ตัวพิมพ์ใหญ่' : 'ตัวพิมพ์เล็ก', say: [['เขียนตัว', 'th-TH', 300], [name, 'en-US']], spoken: name, spokenLang: 'en-US', mk: 'L' + w };
-    }
-    const it = pick(ENG_BANK.filter(x => x.w.length <= 4));
-    return { w: it.w, e: it.e, th: it.th, say: [['เขียนคำว่า', 'th-TH', 300], [it.w, 'en-US', 400], ['แปลว่า ' + it.th, 'th-TH']], spoken: it.w, spokenLang: 'en-US' };
   } }
 ];
 
