@@ -740,7 +740,7 @@ const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Ma
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const PRAISE_TH = ['เก่งมาก!', 'ถูกต้อง เยี่ยมไปเลย!', 'สุดยอดเลย!', 'เก่งจังเลย!', 'ถูกต้องนะคะ เก่งมาก!'];
+const PRAISE_TH = ['เก่งมาก!', 'ถูกต้อง เยี่ยมไปเลย!', 'สุดยอดเลย!', 'เก่งจังเลย!', 'ถูกต้องนะ เก่งมาก!'];
 const PRAISE_EMOJI = ['🌟', '🎉', '🏆', '🥳', '💖', '👏'];
 const ENCOURAGE_TH = ['ไม่เป็นไรนะ ลองอีกครั้ง', 'เกือบแล้ว ลองใหม่นะ', 'สู้ๆ นะ ลองอีกทีนะ'];
 
@@ -861,16 +861,27 @@ const TTS = {
     const base = L.split('-')[0];
     const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
     const exact = this.voices.filter(v => norm(v) === L);
-    const preferred = base === 'en'
+    const male = this.wantMale();
+    const MALE = base === 'en'
+      ? ['aaron', 'daniel', 'alex', 'fred', 'tom', 'arthur', 'gordon', 'rishi', 'reed', 'evan', 'nathan', 'google uk english male', 'guy', 'david', 'mark', 'male']
+      : ['niwat', 'pattara', 'male', 'ชาย'];
+    const FEMALE = base === 'en'
       ? ['samantha', 'ava', 'allison', 'nicky', 'google us english']
       : ['kanya', 'narisa', 'google ไทย', 'thai'];
-    for (const p of preferred) {
-      const v = exact.find(v => v.name.toLowerCase().includes(p));
+    const find = list => { for (const p of list) { const v = exact.find(v => v.name.toLowerCase().includes(p)); if (v) return v; } return null; };
+    if (male) {
+      // en-US male first, then any English male voice (e.g. en-GB Daniel)
+      const v = find(MALE) || (base === 'en' ? MALE.map(p => this.voices.find(v => norm(v).startsWith('en') && v.name.toLowerCase().includes(p))).find(Boolean) : null);
       if (v) return v;
     }
+    const f = find(FEMALE);
+    if (f) return f;
     if (exact.length) return exact.find(v => v.localService) || exact[0];
     return this.voices.find(v => norm(v).startsWith(base)) || null;
   },
+  wantMale() { return (Store.data.settings.voice || 'male') === 'male'; },
+  // True when the voice used for `lang` is a known male voice.
+  isMale(v) { return !!v && /aaron|daniel|alex|fred|\btom\b|arthur|gordon|rishi|reed|evan|nathan|male|guy|david|mark|niwat|pattara|ชาย/i.test(v.name) && !/female/i.test(v.name); },
   token: 0,
   cheer: null, // milestone praise waiting to be spoken after the current answer
   // Slow, clear rate used for question/answer narration.
@@ -938,9 +949,10 @@ const TTS = {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     const v = this.voiceFor(lang);
-    if (v) u.voice = v;
+    if (v) { try { u.voice = v; } catch (e) { /* ignore an unusable voice */ } }
     u.rate = this.effRate(lang, opts.rate);
-    u.pitch = opts.pitch || 1.1;
+    // Male voice wanted but none installed (iPad Thai voices are female): lower the pitch.
+    u.pitch = opts.pitch || (this.wantMale() ? (this.isMale(v) ? 1 : 0.7) : 1.1);
     u.volume = 1;
     if (opts.onend) { u.onend = opts.onend; u.onerror = opts.onend; }
     this.current = u;
@@ -2497,7 +2509,7 @@ const EngGame = {
         const p = PICTURES[this.idx];
         awardStar('engSpeak', 'say:' + p.id, p.word + (effort ? ' (ความพยายาม)' : ''));
         showBubble(p.e, `Great! ${p.word}`);
-        setTimeout(() => TTS.speak(`Great job! ${p.word.toLowerCase()}!`, 'en-US'), 300);
+        setTimeout(() => TTS.seq([{ t: pick(PRAISE_TH), l: 'th-TH', pause: 250 }, { t: p.word.toLowerCase(), l: 'en-US' }]), 300);
       }
     });
 
@@ -2726,7 +2738,7 @@ const EngGame = {
     this.dirty = false;
     awardStar('engColor', 'color:' + p.id, p.word);
     showBubble(p.e, `สวยมาก! ${p.word}`);
-    TTS.speak(`Wow! Beautiful ${p.word.toLowerCase()}!`, 'en-US');
+    TTS.seq([{ t: 'ระบายสีสวยมาก', l: 'th-TH', pause: 250 }, { t: p.word.toLowerCase(), l: 'en-US' }]);
     this.refreshStrip();
   }
 };
@@ -3275,8 +3287,9 @@ function choiceParts(c, lang) {
     if (M.th[e]) return [{ t: M.th[e], l: 'th-TH' }];
     return [];
   }
-  if (/^[A-Za-z]$/.test(c)) return [{ t: (c === c.toUpperCase() ? 'capital ' : 'small ') + c.toLowerCase(), l: 'en-US' }];
-  if (/^[A-Z][a-z]$/.test(c)) return [{ t: `capital ${c[1]}, small ${c[1]}`, l: 'en-US' }];
+  // Letters: explained in Thai, only the letter name itself in English.
+  if (/^[A-Za-z]$/.test(c)) return [{ t: c === c.toUpperCase() ? 'ตัวพิมพ์ใหญ่' : 'ตัวพิมพ์เล็ก', l: 'th-TH', pause: 150 }, { t: c.toUpperCase(), l: 'en-US' }];
+  if (/^[A-Z][a-z]$/.test(c)) return [{ t: 'ตัวพิมพ์ใหญ่', l: 'th-TH', pause: 150 }, { t: c[0], l: 'en-US', pause: 300 }, { t: 'ตัวพิมพ์เล็ก', l: 'th-TH', pause: 150 }, { t: c[0], l: 'en-US' }];
   if (/^\d+$/.test(c)) return [{ t: lang.startsWith('en') ? c : thNum(Number(c)), l: lang.startsWith('en') ? 'en-US' : 'th-TH' }];
   if (/^[๐-๙]+$/.test(c)) return [{ t: 'เลขไทย ' + thNum(Number(c.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)))), l: 'th-TH' }];
   return [{ t: c, l: langOf(c, lang) }];
@@ -3714,6 +3727,7 @@ const Parent = {
         <div class="set-row">👧 ชื่อเล่นของเด็ก <input class="p-input" id="pName" maxlength="20" value="${esc(s.childName || '')}" placeholder="เช่น มะลิ" style="max-width:260px"></div>
         <div class="set-row">🔔 เสียงเอฟเฟกต์ <button class="pill-btn" id="setSound">${s.sound ? '🔊 เปิด' : '🔇 ปิด'}</button></div>
         <div class="set-row">🗣️ ความเร็วเสียงพูด <span><button class="pill-btn" data-rate="0.8">🐢 ช้า</button> <button class="pill-btn" data-rate="1">🐇 ปกติ</button></span></div>
+        <div class="set-row">👨 เสียงพูด <span><button class="pill-btn" data-voice="male">👨 ผู้ชาย</button> <button class="pill-btn" data-voice="female">👩 ผู้หญิง</button></span></div>
         <div class="set-row">🎤 ไมโครโฟน: ${mic} &nbsp; 🔊 เสียงพูด: ${tts}</div>
         <button class="pill-btn hold-btn" id="setReset"><div class="fill"></div><span>🗑️ กดค้าง 2 วินาที เพื่อล้างดาวและความคืบหน้า</span></button></div>`;
   },
@@ -3759,6 +3773,12 @@ const Parent = {
     });
     markRate();
     $$('#parentBody [data-rate]').forEach(b => b.addEventListener('click', () => { s.rate = Number(b.dataset.rate); Store.save(); markRate(); TTS.speak('สวัสดีจ้า', 'th-TH'); }));
+    const markVoice = () => $$('#parentBody [data-voice]').forEach(b => {
+      const on = b.dataset.voice === (s.voice || 'male');
+      b.style.background = on ? 'var(--thai)' : '#fff'; b.style.color = on ? '#fff' : 'inherit';
+    });
+    markVoice();
+    $$('#parentBody [data-voice]').forEach(b => b.addEventListener('click', () => { s.voice = b.dataset.voice; Store.save(); markVoice(); TTS.speak('สวัสดีครับ', 'th-TH'); }));
     // Hold-to-reset prevents accidental resets by little fingers.
     const rb = $('#setReset');
     let timer = null;
@@ -4104,8 +4124,8 @@ const ENG_GENS = [
   { id: 'abc', type: 'quiz', title: 'A คู่กับ a', gen() {
     const ch = pick(ALPHA), up = Math.random() < 0.65, wr = lettersNear(ch);
     return up
-      ? mkq(ch.toUpperCase(), ch, wr, { say: [['ตัวพิมพ์ใหญ่', 'th-TH'], [`capital ${ch}`, 'en-US'], ['คู่กับตัวพิมพ์เล็กตัวไหน', 'th-TH']] })
-      : mkq(ch, ch.toUpperCase(), wr.map(x => x.toUpperCase()), { say: [['ตัวพิมพ์เล็ก', 'th-TH'], [`small ${ch}`, 'en-US'], ['คู่กับตัวพิมพ์ใหญ่ตัวไหน', 'th-TH']] });
+      ? mkq(ch.toUpperCase(), ch, wr, { say: [['ตัวพิมพ์ใหญ่', 'th-TH', 150], [ch.toUpperCase(), 'en-US', 300], ['คู่กับตัวพิมพ์เล็กตัวไหน', 'th-TH']] })
+      : mkq(ch, ch.toUpperCase(), wr.map(x => x.toUpperCase()), { say: [['ตัวพิมพ์เล็ก', 'th-TH', 150], [ch.toUpperCase(), 'en-US', 300], ['คู่กับตัวพิมพ์ใหญ่ตัวไหน', 'th-TH']] });
   } },
   { id: 'num', type: 'quiz', title: 'one two three', gen() {
     const n = rand(1, 10), ws = near(n, 0, 10);
@@ -4119,7 +4139,7 @@ const ENG_GENS = [
   } },
   { id: 'word', type: 'quiz', title: 'ภาพนี้คืออะไร', gen() {
     const it = pick(ENG_BANK);
-    return mkq('What is this?', it.w, others(sameGroup(it), 2, []).map(x => x.w), { e: it.e, say: [['What is this?', 'en-US'], ['ภาพนี้ ภาษาอังกฤษเรียกว่าอะไร', 'th-TH']], mk: it.w });
+    return mkq('What is this?', it.w, others(sameGroup(it), 2, []).map(x => x.w), { e: it.e, say: [['ภาพนี้ ภาษาอังกฤษเรียกว่าอะไร', 'th-TH']], mk: it.w });
   } },
   { id: 'mean', type: 'quiz', title: 'คำศัพท์กับความหมาย', gen() {
     if (Math.random() < 0.2) { const p = pick(PHRASES); return mkq(p[0], p[1], others(PHRASES, 2, [p], x => x[1]).map(x => x[1]), { e: p[2], say: [['คำว่า', 'th-TH'], [p[0], 'en-US'], ['แปลว่าอะไร', 'th-TH']] }); }
@@ -4137,7 +4157,7 @@ const ENG_GENS = [
     const it = pick(ENG_BANK); return { w: it.w, th: it.th, e: it.e };
   } },
   { id: 'write', type: 'trace', title: 'Read and Write', gen() {
-    if (Math.random() < 0.4) { const ch = pick(ALPHA); return { w: ch.toUpperCase() + ch, say: [['เขียนตัว', 'th-TH'], [`capital ${ch}, and small ${ch}`, 'en-US']] }; }
+    if (Math.random() < 0.4) { const ch = pick(ALPHA); return { w: ch.toUpperCase() + ch, say: [['เขียนตัวพิมพ์ใหญ่', 'th-TH', 150], [ch.toUpperCase(), 'en-US', 300], ['และตัวพิมพ์เล็ก', 'th-TH', 150], [ch.toUpperCase(), 'en-US']] }; }
     const it = pick(ENG_BANK.filter(x => x.w.length <= 6)); return { w: it.w, th: it.th, e: it.e };
   } }
 ];
