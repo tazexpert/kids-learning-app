@@ -828,8 +828,17 @@ const TTS = {
     return this.voices.find(v => norm(v).startsWith(base)) || null;
   },
   token: 0,
+  cheer: null, // milestone praise waiting to be spoken after the current answer
   // Slow, clear rate used for question/answer narration.
   slow(lang) { return lang.startsWith('th') ? 0.68 : 0.6; },
+  /* Speak parts one after another: [{t, l, el, pause}]. `el` is highlighted
+     while its part is spoken. Any other speak()/stop() cancels the sequence. */
+  /* iPadOS can fire `onend` before the voice has really finished, so we also
+     (a) wait while speechSynthesis.speaking is still true and (b) wait at
+     least a rough estimate of the speaking time for the text. */
+  effRate(lang, rate) { return Math.max(0.4, Math.min(1.4, (rate || (lang.startsWith('th') ? 0.85 : 0.8)) * (Store.data.settings.rate || 1))); },
+  estimate(text, lang, rate) { return text.length * (lang.startsWith('th') ? 110 : 80) / this.effRate(lang, rate); },
+  busy() { try { return speechSynthesis.speaking || speechSynthesis.pending; } catch (e) { return false; } },
   /* Speak parts one after another: [{t, l, el, pause}]. `el` is highlighted
      while its part is spoken. Any other speak()/stop() cancels the sequence. */
   seq(parts, opts = {}) {
@@ -841,27 +850,39 @@ const TTS = {
       if (token !== this.token) return;
       clear();
       if (i >= parts.length) { opts.onend && opts.onend(); return; }
+      const first = i === 0;
       const part = parts[i++];
       if (!part || !part.t) { next(); return; }
       if (part.el) part.el.classList.add('speaking');
+      const rate = part.rate || this.slow(part.l);
+      const t0 = Date.now(), est = this.estimate(part.t, part.l, rate);
       let done = false;
-      const fin = () => { if (done) return; done = true; setTimeout(next, part.pause == null ? 300 : part.pause); };
-      // Safety net: iOS sometimes never fires onend.
-      setTimeout(fin, 2500 + part.t.length * 260 / (part.rate || this.slow(part.l)));
-      this.speak(part.t, part.l, { rate: part.rate || this.slow(part.l), _seq: true, onend: fin });
+      const advance = () => { if (done || token !== this.token) return; done = true; setTimeout(next, part.pause == null ? 300 : part.pause); };
+      // Finish only when the voice is idle and enough time has passed (or a hard deadline is reached).
+      const waitIdle = deadline => {
+        if (done || token !== this.token) return;
+        const enough = Date.now() - t0 >= est;
+        if ((enough && !this.busy()) || Date.now() > deadline) advance();
+        else setTimeout(() => waitIdle(deadline), 150);
+      };
+      const hard = () => Date.now() + Math.max(4000, est * 0.8);
+      setTimeout(() => waitIdle(hard()), est * 1.5 + 2500); // in case onend never fires
+      // Parts after the first are queued, never cancel the previous one.
+      this.speak(part.t, part.l, { rate, _seq: true, queue: !first, onend: () => setTimeout(() => waitIdle(hard()), 120) });
     };
     next();
   },
-  /* Speak parts, then call `then` once the speech has finished (plus a short
-     pause), so the next question never cuts off the answer. `min` is the
-     shortest wait; a long safety timeout covers browsers that never fire onend. */
+  /* Speak parts, then call `then` once the speech has really finished (plus a
+     short pause), so the next question never cuts off the answer. */
   seqThen(parts, then, min = 1500) {
     const t0 = Date.now();
     let called = false;
-    const go = () => { if (called) return; called = true; setTimeout(then, Math.max(700, min - (Date.now() - t0))); };
+    const go = () => { if (called) return; called = true; setTimeout(then, Math.max(800, min - (Date.now() - t0))); };
     if (!this.supported) { setTimeout(go, 0); return; }
-    const chars = parts.reduce((n, x) => n + (x && x.t ? x.t.length : 0), 0);
-    setTimeout(go, 6000 + chars * 450); // safety net only
+    if (this.cheer) { parts = [...parts, { t: this.cheer, l: 'th-TH' }]; this.cheer = null; }
+    const total = parts.reduce((n, x) => n + (x && x.t ? this.estimate(x.t, x.l, x.rate || this.slow(x.l)) + 600 : 0), 0);
+    // Last-resort timeout only (normally the sequence's own end comes first).
+    setTimeout(() => { if (!this.busy()) go(); else setTimeout(go, 6000); }, total * 2 + 8000);
     this.seq(parts, { onend: go });
   },
   speak(text, lang = 'th-TH', opts = {}) {
@@ -871,13 +892,13 @@ const TTS = {
     u.lang = lang;
     const v = this.voiceFor(lang);
     if (v) u.voice = v;
-    const baseRate = opts.rate || (lang.startsWith('th') ? 0.85 : 0.8);
-    u.rate = Math.max(0.4, Math.min(1.4, baseRate * (Store.data.settings.rate || 1)));
+    u.rate = this.effRate(lang, opts.rate);
     u.pitch = opts.pitch || 1.1;
     u.volume = 1;
     if (opts.onend) { u.onend = opts.onend; u.onerror = opts.onend; }
     this.current = u;
     const go = () => { try { speechSynthesis.speak(u); } catch (e) { /* ignore */ } };
+    if (opts.queue) { go(); return; } // let the browser queue it after the current part
     if (speechSynthesis.speaking || speechSynthesis.pending) {
       speechSynthesis.cancel();
       setTimeout(go, 70); // iOS sometimes drops an utterance spoken right after cancel()
@@ -1161,9 +1182,12 @@ function awardStar(kind, masterKey, detail) {
   Confetti.burst(90);
   flyStar();
   if (d.stars % 10 === 0) {
+    // Spoken after the answer narration (TTS.seqThen picks it up), never over it.
+    TTS.cheer = `ยอดเยี่ยมมาก ได้ครบ ${d.stars} ดาวแล้ว`;
     setTimeout(() => {
       showBubble('🏆', `ครบ ${d.stars} ดาวแล้ว!`, 2200);
-      TTS.speak(`ยอดเยี่ยมมาก ได้ครบ ${d.stars} ดาวแล้ว`, 'th-TH');
+      if (TTS.cheer && !TTS.busy()) TTS.speak(TTS.cheer, 'th-TH');
+      TTS.cheer = null;
       Confetti.burst(200);
     }, 2300);
   }
