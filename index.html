@@ -369,12 +369,19 @@ main{position:relative; flex:1 1 auto; min-height:0;}
 #scr-pack{--accent:#3fa7d6;}
 .quiz-card{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; gap:12px; min-height:0;}
 .quiz-top{display:flex; align-items:center; justify-content:center; gap:14px;}
-.quiz-q{font-size:clamp(28px,4vw,44px); font-weight:800; text-align:center; cursor:pointer;}
-.quiz-emoji{font-size:clamp(90px,12vw,140px);}
+.quiz-q{font-size:clamp(34px,5vw,60px); font-weight:900; text-align:center; cursor:pointer; line-height:1.25;}
+.quiz-q.short{font-size:clamp(58px,9vw,110px); letter-spacing:2px;}
+.choice-wrap{position:relative; display:flex;}
+.choice-wrap .choice{flex:1;}
+.choice-say{position:absolute; top:8px; right:8px; width:46px; height:46px; border-radius:50%; background:#fff; font-size:22px;
+  box-shadow:0 3px 0 rgba(58,46,92,.18); border:2px solid var(--accent);}
+.quiz-choices .choice.speaking, .quiz-q.speaking{outline:6px solid #ffd166; outline-offset:3px;}
+.quiz-emoji{font-size:clamp(80px,10.5vw,124px);}
 .quiz-choices{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; width:100%; max-width:900px;}
 .quiz-choices .choice{min-height:110px; background:#fff; color:var(--ink); border:5px solid var(--accent); box-shadow:0 8px 0 rgba(58,46,92,.15);}
 .quiz-choices .text-choice{font-size:clamp(26px,3.6vw,42px); padding:10px;}
-.quiz-choices .emoji-choice{font-size:clamp(60px,8vw,90px);}
+.quiz-choices .emoji-choice{font-size:clamp(54px,7vw,80px);}
+.quiz-choices .short-choice{font-size:clamp(50px,7vw,84px); font-weight:900;}
 .pack-word{font-size:clamp(60px,9vw,110px); color:var(--accent);}
 .quiz-emoji.many{font-size:clamp(44px,6.2vw,76px); letter-spacing:4px; text-align:center; max-width:94%; line-height:1.25;}
 /* Extra activity tabs merged into the built-in screens */
@@ -820,8 +827,34 @@ const TTS = {
     if (exact.length) return exact.find(v => v.localService) || exact[0];
     return this.voices.find(v => norm(v).startsWith(base)) || null;
   },
+  token: 0,
+  // Slow, clear rate used for question/answer narration.
+  slow(lang) { return lang.startsWith('th') ? 0.68 : 0.6; },
+  /* Speak parts one after another: [{t, l, el, pause}]. `el` is highlighted
+     while its part is spoken. Any other speak()/stop() cancels the sequence. */
+  seq(parts, opts = {}) {
+    if (!this.supported) return;
+    const token = ++this.token;
+    let i = 0;
+    const clear = () => $$('.speaking').forEach(e => e.classList.remove('speaking'));
+    const next = () => {
+      if (token !== this.token) return;
+      clear();
+      if (i >= parts.length) { opts.onend && opts.onend(); return; }
+      const part = parts[i++];
+      if (!part || !part.t) { next(); return; }
+      if (part.el) part.el.classList.add('speaking');
+      let done = false;
+      const fin = () => { if (done) return; done = true; setTimeout(next, part.pause == null ? 300 : part.pause); };
+      // Safety net: iOS sometimes never fires onend.
+      setTimeout(fin, 2500 + part.t.length * 260 / (part.rate || this.slow(part.l)));
+      this.speak(part.t, part.l, { rate: part.rate || this.slow(part.l), _seq: true, onend: fin });
+    };
+    next();
+  },
   speak(text, lang = 'th-TH', opts = {}) {
     if (!this.supported || !text) return;
+    if (!opts._seq) { this.token++; $$('.speaking').forEach(e => e.classList.remove('speaking')); }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     const v = this.voiceFor(lang);
@@ -840,7 +873,11 @@ const TTS = {
       go();
     }
   },
-  stop() { if (this.supported) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } }
+  stop() {
+    this.token++;
+    $$('.speaking').forEach(e => e.classList.remove('speaking'));
+    if (this.supported) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+  }
 };
 
 /* =====================================================================
@@ -1502,6 +1539,7 @@ const MathGame = {
   },
   opWord() { return this.q.op === '+' ? 'บวก' : 'ลบ'; },
   speakQuestion() {
+    if (!onMainGame('math')) return; // a delayed call must not talk over another tab
     if (!this.q) return;
     const { a, b } = this.q;
     TTS.speak(`${a} ${this.opWord()} ${b} เท่ากับเท่าไหร่`, 'th-TH');
@@ -1817,6 +1855,7 @@ const ThaiGame = {
     if (speak) setTimeout(() => this.sayTask(), 200);
   },
   sayTask() {
+    if (!onMainGame('thai')) return;
     if (!this.item) return;
     TTS.speak(`หาตัวอักษร มาผสมเป็นคำว่า ${this.item.word}`, 'th-TH');
   },
@@ -2336,6 +2375,7 @@ const EngGame = {
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'center' });
   },
   sayWord() {
+    if (!onMainGame('eng')) return;
     const p = PICTURES[this.idx];
     // Title-case reads more naturally than ALL CAPS for TTS engines
     TTS.speak(p.word.charAt(0) + p.word.slice(1).toLowerCase(), 'en-US', { rate: 0.75 });
@@ -2896,6 +2936,64 @@ const Trace = {
 };
 
 /* =====================================================================
+ * Narration helpers: how to read a question or an answer choice aloud
+ * ===================================================================== */
+// True while the original game of a screen is showing (not one of its extra tabs).
+const onMainGame = name => Screens.current === name && !$('#scr-' + name).classList.contains('extra-mode');
+const hasThai = t => /[\u0E00-\u0E7F]/.test(t);
+const langOf = (t, fallback) => hasThai(t) ? 'th-TH' : (/[A-Za-z]/.test(t) ? (fallback.startsWith('th') ? 'en-US' : fallback) : fallback);
+const SYMBOL_TH = { '=': 'เท่ากับ', '≠': 'ไม่เท่ากับ', '>': 'มากกว่า', '<': 'น้อยกว่า', '+': 'บวก', '−': 'ลบ', '-': 'ลบ' };
+const EXTRA_EMOJI_TH = {
+  '🐮': 'วัว', '🐑': 'แกะ', '🐤': 'ลูกเจี๊ยบ', '🦒': 'ยีราฟ', '🐊': 'จระเข้', '🦉': 'นกฮูก', '🐧': 'เพนกวิน', '🦓': 'ม้าลาย',
+  '🌧️': 'ฝน', '☂️': 'ร่ม', '🕶️': 'แว่นกันแดด', '🧤': 'ถุงมือ', '❄️': 'หิมะ', '🌈': 'รุ้ง', '💧': 'น้ำ', '🔥': 'ไฟ', '🌱': 'ต้นอ่อน',
+  '🌳': 'ต้นไม้', '🍃': 'ใบไม้', '🌊': 'ทะเล', '⛰️': 'ภูเขา', '🌋': 'ภูเขาไฟ', '☁️': 'เมฆ', '🌪️': 'พายุ', '⚡': 'ฟ้าผ่า',
+  '🔴': 'สีแดง', '🔵': 'สีน้ำเงิน', '🟢': 'สีเขียว', '🟡': 'สีเหลือง', '🟦': 'สี่เหลี่ยม', '🔺': 'สามเหลี่ยม', '💜': 'หัวใจ', '🔶': 'ข้าวหลามตัด'
+};
+let _emojiMaps = null;
+function emojiMaps() {
+  if (_emojiMaps) return _emojiMaps;
+  const norm = e => e.replace(/\ufe0f/g, '');
+  const th = {}, en = {};
+  Object.entries(EXTRA_EMOJI_TH).forEach(([e, w]) => { th[norm(e)] = w; });
+  SHAPES.forEach(([w, e]) => { th[norm(e)] = th[norm(e)] || w; });
+  THAI_BANK.forEach(x => { th[norm(x.e)] = th[norm(x.e)] || x.w; });
+  ENG_BANK.forEach(x => { th[norm(x.e)] = th[norm(x.e)] || x.th.replace(/^สี/, 'สี'); en[norm(x.e)] = en[norm(x.e)] || x.w; });
+  [...READ_WORDS, ...SPELL_WORDS].forEach(x => { const e = norm(x.e || ''), w = x.w || x.word; if (e && w && !th[e]) th[e] = w; });
+  PICTURES.forEach(x => { const e = norm(x.e || ''); if (e && !en[e]) en[e] = x.word.toLowerCase(); if (e && !th[e]) th[e] = x.th; });
+  return (_emojiMaps = { th, en, norm });
+}
+/* Parts to read one answer choice: [{t, l}] (empty if nothing sensible). */
+function choiceParts(c, lang) {
+  c = String(c).trim();
+  if (!c) return [];
+  if (SYMBOL_TH[c]) return [{ t: SYMBOL_TH[c], l: 'th-TH' }];
+  if (c.includes('◌') || /^[\u0E30-\u0E4E\u0E40-\u0E44 ]+$/.test(c)) {
+    const v = c.includes('◌') ? c : (c.includes(' ') ? c.replace(' ', '◌') : c);
+    return [{ t: vowName(v), l: 'th-TH' }];
+  }
+  if (/^[\u0E01-\u0E2E]$/.test(c)) { const n = CONS44.find(x => x[0] === c); return [{ t: n ? n.replace(/^(.) /, '$1อ ') : c + 'อ', l: 'th-TH' }]; }
+  if (/^[\u0E01-\u0E2E] /.test(c) && CONS44.includes(c)) return [{ t: c.replace(/^(.) /, '$1อ '), l: 'th-TH' }];
+  if (isEmojiOnly(c)) {
+    const M = emojiMaps(), e = M.norm(c);
+    if (lang.startsWith('en') && M.en[e]) return [{ t: M.en[e], l: 'en-US' }];
+    if (M.th[e]) return [{ t: M.th[e], l: 'th-TH' }];
+    return [];
+  }
+  if (/^[A-Za-z]$/.test(c)) return [{ t: (c === c.toUpperCase() ? 'capital ' : 'small ') + c.toLowerCase(), l: 'en-US' }];
+  if (/^[A-Z][a-z]$/.test(c)) return [{ t: `capital ${c[1]}, small ${c[1]}`, l: 'en-US' }];
+  if (/^\d+$/.test(c)) return [{ t: lang.startsWith('en') ? c : thNum(Number(c)), l: lang.startsWith('en') ? 'en-US' : 'th-TH' }];
+  if (/^[๐-๙]+$/.test(c)) return [{ t: 'เลขไทย ' + thNum(Number(c.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)))), l: 'th-TH' }];
+  return [{ t: c, l: langOf(c, lang) }];
+}
+/* Parts for a question: `say` may be a string or a list of [text, lang]. */
+function questionParts(it, lang) {
+  const s = it.say;
+  if (Array.isArray(s)) return s.map(([t, l]) => ({ t, l: l || langOf(t, lang) }));
+  const t = s || it.q;
+  return [{ t, l: langOf(t, lang) }];
+}
+
+/* =====================================================================
  * Generic player for imported subjects (quiz + listen & repeat)
  * ===================================================================== */
 const PackGame = {
@@ -2974,10 +3072,15 @@ const PackGame = {
     if (A.type === 'quiz') {
       panel.innerHTML = `<div class="card quiz-card">
         ${it.e ? `<div class="big-emoji quiz-emoji${Array.from(it.e.replace(/\ufe0f/g, '')).length > 3 ? ' many' : ''}" data-say>${esc(it.e)}</div>` : ''}
-        <div class="quiz-top"><div class="quiz-q" data-say>${esc(it.q)}</div><button class="round-btn" data-say aria-label="ฟังคำถาม">🔊</button></div>
-        <div class="quiz-choices">${it.choices.map((c, k) => `<button class="choice ${isEmojiOnly(c) && Array.from(c.replace(/\ufe0f/g, '')).length <= 2 ? 'emoji-choice' : 'text-choice'}" data-k="${k}">${esc(c)}</button>`).join('')}</div>
+        <div class="quiz-top"><div class="quiz-q${Array.from(it.q).length <= 12 ? ' short' : ''}" data-say>${esc(it.q)}</div><button class="round-btn" data-say aria-label="ฟังคำถาม">🔊</button></div>
+        <div class="quiz-choices">${it.choices.map((c, k) => `<div class="choice-wrap"><button class="choice ${isEmojiOnly(c) && Array.from(c.replace(/\ufe0f/g, '')).length <= 2 ? 'emoji-choice' : it.choices.every(x => Array.from(x).length <= 4) ? 'text-choice short-choice' : 'text-choice'}" data-k="${k}">${esc(c)}</button>${choiceParts(c, A.lang).length ? `<button class="choice-say" data-ck="${k}" aria-label="ฟังคำตอบนี้">🔊</button>` : ''}</div>`).join('')}</div>
         ${nav}</div>`;
       $$(P + ' .choice').forEach(b => b.addEventListener('click', () => this.answer(Number(b.dataset.k), b)));
+      $$(P + ' .choice-say').forEach(b => b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const k = Number(b.dataset.ck);
+        TTS.seq(choiceParts(it.choices[k], A.lang).map(x => ({ ...x, el: b.previousElementSibling })));
+      }));
       setTimeout(() => this.say(), 250);
     } else if (A.type === 'trace') {
       panel.innerHTML = `<div class="card trace-card">
@@ -3036,11 +3139,29 @@ const PackGame = {
     $$(P + ' [data-say]').forEach(b => b.addEventListener('click', () => this.say()));
     $$(P + ' [data-nav]').forEach(b => b.addEventListener('click', () => { Sfx.pop(); this.go(this.idx + Number(b.dataset.nav)); }));
   },
+  /* Read the question, then every choice slowly while highlighting it. */
   say() {
-    const A = this.act, it = A.items[this.idx];
-    if (A.type === 'quiz') TTS.speak(it.say || it.q, A.lang);
-    else if (A.type === 'trace') TTS.speak(it.say || (A.lang.startsWith('th') ? `คัดคำว่า ${it.w}` : it.w), A.lang, { rate: 0.75 });
-    else TTS.speak(it.say || it.w, A.lang, { rate: A.lang.startsWith('th') ? 0.7 : 0.75 });
+    const A = this.act, it = A.items[this.idx], P = '#' + this.panelId;
+    if (A.type === 'quiz') {
+      const qel = $(P + ' .quiz-q');
+      const parts = questionParts(it, A.lang).map(x => ({ ...x, el: qel }));
+      const btns = $$(P + ' .choice');
+      const cps = it.choices.map((c, k) => choiceParts(c, A.lang).map(x => ({ ...x, el: btns[k] })));
+      if (cps.some(x => x.length)) {
+        parts[parts.length - 1] = { ...parts[parts.length - 1], pause: 700 };
+        cps.forEach(x => { if (x.length) x[x.length - 1].pause = 600; parts.push(...x); });
+      }
+      TTS.seq(parts);
+    } else if (A.type === 'trace') {
+      const th = A.lang.startsWith('th');
+      if (Array.isArray(it.say)) TTS.seq(questionParts(it, A.lang));
+      else if (th) TTS.seq([{ t: it.say || `คัดคำว่า ${it.w}`, l: 'th-TH' }]);
+      else TTS.seq([{ t: 'เขียนคำว่า', l: 'th-TH' }, { t: it.say || it.w, l: A.lang }, ...(it.th ? [{ t: 'แปลว่า ' + it.th, l: 'th-TH' }] : [])]);
+    } else {
+      const parts = [{ t: it.say || it.w, l: A.lang, pause: 500 }];
+      if (!A.lang.startsWith('th') && it.th) parts.push({ t: 'แปลว่า ' + it.th, l: 'th-TH', pause: 500 }, { t: it.w, l: A.lang });
+      TTS.seq(parts);
+    }
   },
   answer(k, btn) {
     if (this.locked) return;
@@ -3049,15 +3170,16 @@ const PackGame = {
       this.locked = true;
       btn.classList.add('correct');
       awardStar('pack:' + this.sid, this.key(), it.q.slice(0, 40));
-      showBubble(pick(PRAISE_EMOJI), pick(PRAISE_TH));
-      TTS.speak(pick(PRAISE_TH), 'th-TH');
+      const praise = pick(PRAISE_TH);
+      showBubble(pick(PRAISE_EMOJI), praise);
+      TTS.seq([{ t: praise, l: 'th-TH', pause: 200 }, ...choiceParts(it.choices[k], this.act.lang)]);
       const idx = this.idx, ai = this.ai;
-      setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 2600);
+      setTimeout(() => { if (this.stillHere(idx, ai)) this.go(idx + 1); }, 3800);
     } else {
       btn.classList.add('wrong'); btn.disabled = true;
       Sfx.wrong();
       Store.logEvent('pack:' + this.sid, `${it.q.slice(0, 28)} (ตอบ ${it.choices[k]})`, false);
-      TTS.speak(pick(ENCOURAGE_TH), 'th-TH');
+      TTS.seq([...choiceParts(it.choices[k], this.act.lang).map(x => ({ ...x, pause: 200 })), { t: 'ยังไม่ถูกนะ ' + pick(ENCOURAGE_TH), l: 'th-TH' }]);
     }
   }
 };
@@ -3524,19 +3646,19 @@ function blankVowel(word, v) {
 const THAI_GENS = [
   { id: 'vowel', type: 'quiz', title: 'คำนี้ใช้สระอะไร', gen() {
     const it = pick(VOWEL_WORDS);
-    return mkq(it.w, it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `คำว่า ${it.w} ใช้สระอะไร` });
+    return mkq(it.w, it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `คำว่า ${it.w} ใช้สระอะไร ฟังตัวเลือกนะ` });
   } },
   { id: 'fill', type: 'quiz', title: 'เติมสระให้ถูก', gen() {
     const it = pick(VOWEL_WORDS);
-    return mkq(blankVowel(it.w, it.v), it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `${it.w} เติมสระอะไร`, mk: it.w });
+    return mkq(blankVowel(it.w, it.v), it.v, others(VOWEL_FORMS, 2, it.v), { e: it.e, say: `คำว่า ${it.w} ต้องเติมสระอะไรในช่องว่าง`, mk: it.w });
   } },
   { id: 'pic', type: 'quiz', title: 'คำนี้คือภาพไหน', gen() {
     const it = pick(THAI_BANK);
-    return mkq(it.w, it.e, others(THAI_BANK, 2, it, x => x.e).map(x => x.e), { say: `${it.w} อยู่ภาพไหน` });
+    return mkq(it.w, it.e, others(THAI_BANK, 2, it, x => x.e).map(x => x.e), { say: `คำว่า ${it.w} คือภาพไหน` });
   } },
   { id: 'word', type: 'quiz', title: 'ภาพนี้คือคำว่าอะไร', gen() {
     const it = pick(THAI_BANK);
-    return mkq('ภาพนี้คือคำว่าอะไร?', it.w, others(THAI_BANK, 2, it, x => x.w).map(x => x.w), { e: it.e, mk: it.w });
+    return mkq('ภาพนี้คือคำว่าอะไร?', it.w, others(THAI_BANK, 2, it, x => x.w).map(x => x.w), { e: it.e, say: 'ดูภาพนี้ แล้วเลือกคำที่ถูกต้อง', mk: it.w });
   } },
   { id: 'first', type: 'quiz', title: 'ขึ้นต้นด้วยตัวอะไร', gen() {
     const it = pick(THAI_BANK), c = firstCons(it.w);
@@ -3545,7 +3667,7 @@ const THAI_GENS = [
   } },
   { id: 'cons', type: 'quiz', title: 'ก ไก่ ถึง ฮ นกฮูก', gen() {
     const it = pick(CONS44);
-    return mkq(it[0], it, others(CONS44, 2, it), { say: 'ตัวอักษรนี้ชื่ออะไร' });
+    return mkq(it[0], it, others(CONS44, 2, it), { say: 'พยัญชนะตัวนี้ชื่ออะไร' });
   } },
   { id: 'read', type: 'speak', title: 'ฝึกอ่าน', gen() { const it = pick(THAI_BANK); return { w: it.w, e: it.e }; } },
   { id: 'write', type: 'trace', title: 'คัดลายมือ', gen() {
@@ -3599,40 +3721,40 @@ const ENG_GENS = [
   { id: 'abc', type: 'quiz', title: 'A คู่กับ a', gen() {
     const ch = pick(ALPHA), up = Math.random() < 0.65, wr = lettersNear(ch);
     return up
-      ? mkq(ch.toUpperCase(), ch, wr, { say: `Capital ${ch.toUpperCase()}. Which small letter?` })
-      : mkq(ch, ch.toUpperCase(), wr.map(x => x.toUpperCase()), { say: `Small ${ch}. Which capital letter?` });
+      ? mkq(ch.toUpperCase(), ch, wr, { say: [['ตัวพิมพ์ใหญ่', 'th-TH'], [`capital ${ch}`, 'en-US'], ['คู่กับตัวพิมพ์เล็กตัวไหน', 'th-TH']] })
+      : mkq(ch, ch.toUpperCase(), wr.map(x => x.toUpperCase()), { say: [['ตัวพิมพ์เล็ก', 'th-TH'], [`small ${ch}`, 'en-US'], ['คู่กับตัวพิมพ์ใหญ่ตัวไหน', 'th-TH']] });
   } },
   { id: 'num', type: 'quiz', title: 'one two three', gen() {
     const n = rand(1, 10), ws = near(n, 0, 10);
     return Math.random() < 0.5
-      ? mkq(NUM_WORDS[n], n, ws, { say: NUM_WORDS[n] })
-      : mkq(String(n), NUM_WORDS[n], ws.map(x => NUM_WORDS[x]), { say: `Which word is ${n}?` });
+      ? mkq(NUM_WORDS[n], n, ws, { say: [['คำว่า', 'th-TH'], [NUM_WORDS[n], 'en-US'], ['คือเลขอะไร', 'th-TH']] })
+      : mkq(String(n), NUM_WORDS[n], ws.map(x => NUM_WORDS[x]), { say: [[`เลข ${thNum(n)}`, 'th-TH'], ['ภาษาอังกฤษพูดว่าอะไร', 'th-TH']] });
   } },
   { id: 'pic', type: 'quiz', title: 'คำศัพท์กับภาพ', gen() {
     const it = pick(ENG_BANK);
-    return mkq(it.w, it.e, others(sameGroup(it), 2, []).map(x => x.e), { say: it.w });
+    return mkq(it.w, it.e, others(sameGroup(it), 2, []).map(x => x.e), { say: [['คำว่า', 'th-TH'], [it.w, 'en-US'], ['คือภาพไหน', 'th-TH']] });
   } },
   { id: 'word', type: 'quiz', title: 'ภาพนี้คืออะไร', gen() {
     const it = pick(ENG_BANK);
-    return mkq('What is this?', it.w, others(sameGroup(it), 2, []).map(x => x.w), { e: it.e, say: 'What is this?', mk: it.w });
+    return mkq('What is this?', it.w, others(sameGroup(it), 2, []).map(x => x.w), { e: it.e, say: [['What is this?', 'en-US'], ['ภาพนี้ ภาษาอังกฤษเรียกว่าอะไร', 'th-TH']], mk: it.w });
   } },
   { id: 'mean', type: 'quiz', title: 'คำศัพท์กับความหมาย', gen() {
-    if (Math.random() < 0.2) { const p = pick(PHRASES); return mkq(p[0], p[1], others(PHRASES, 2, [p], x => x[1]).map(x => x[1]), { e: p[2], say: p[0] }); }
+    if (Math.random() < 0.2) { const p = pick(PHRASES); return mkq(p[0], p[1], others(PHRASES, 2, [p], x => x[1]).map(x => x[1]), { e: p[2], say: [['คำว่า', 'th-TH'], [p[0], 'en-US'], ['แปลว่าอะไร', 'th-TH']] }); }
     const it = pick(ENG_BANK);
-    return mkq(it.w, it.th, others(ENG_BANK, 2, it, x => x.th).map(x => x.th), { e: it.e, say: it.w });
+    return mkq(it.w, it.th, others(ENG_BANK, 2, it, x => x.th).map(x => x.th), { e: it.e, say: [['คำว่า', 'th-TH'], [it.w, 'en-US'], ['แปลว่าอะไร', 'th-TH']] });
   } },
   { id: 'letter', type: 'quiz', title: 'เลือกอักษรเติม', gen() {
     const it = pick(ENG_BANK.filter(x => x.w.length <= 6)), ch = it.w[0], rest = it.w.slice(1);
     // Wrong letters must not make another real word (e.g. _og: d/f/j/l are all words).
     const cand = [...lettersNear(ch), ...shuffle(ALPHA.slice())].filter(x => x !== ch && !REAL_WORDS.has(x + rest));
-    return mkq(`_${rest} = ${it.th}`, ch, [...new Set(cand)].slice(0, 2), { e: it.e, say: it.w, mk: it.w });
+    return mkq(`_${rest} = ${it.th}`, ch, [...new Set(cand)].slice(0, 2), { e: it.e, say: [['คำว่า', 'th-TH'], [it.w, 'en-US'], [`แปลว่า ${it.th} ขึ้นต้นด้วยตัวอักษรอะไร`, 'th-TH']], mk: it.w });
   } },
   { id: 'say', type: 'speak', title: 'Speak', gen() {
     if (Math.random() < 0.3) { const p = pick(PHRASES); return { w: p[0], th: p[1], e: p[2] }; }
     const it = pick(ENG_BANK); return { w: it.w, th: it.th, e: it.e };
   } },
   { id: 'write', type: 'trace', title: 'Read and Write', gen() {
-    if (Math.random() < 0.4) { const ch = pick(ALPHA); return { w: ch.toUpperCase() + ch, say: `${ch.toUpperCase()}. ${ch}.` }; }
+    if (Math.random() < 0.4) { const ch = pick(ALPHA); return { w: ch.toUpperCase() + ch, say: [['เขียนตัว', 'th-TH'], [`capital ${ch}, and small ${ch}`, 'en-US']] }; }
     const it = pick(ENG_BANK.filter(x => x.w.length <= 6)); return { w: it.w, th: it.th, e: it.e };
   } }
 ];
